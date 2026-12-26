@@ -7,7 +7,7 @@ export function ClassicPracticeBanner({ className }: { className?: string }) {
     return (
         <div role="note" className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
             <Tag>Classic practice</Tag>
-            <Button variant="quiet" size="sm" href="/">
+            <Button variant="quiet" size="sm" href="/learn">
                 Back to the atlas ›
             </Button>
         </div>

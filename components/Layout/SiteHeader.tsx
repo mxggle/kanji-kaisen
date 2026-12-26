@@ -42,7 +42,7 @@ export function SiteHeader() {
     const pathname = usePathname();
     const place = placeFor(pathname);
     const atlas = isAtlasPage(pathname);
-    const home = pathname === "/";
+    const learn = pathname === "/learn"; // has its own, larger search
     const nav = useRef<HTMLElement>(null);
     useSlashToSearch();
     usePlaceMarker(nav, place);
@@ -76,7 +76,7 @@ export function SiteHeader() {
                 {/* Phone: the atlas path lands here (see AtlasPath). */}
                 <div id={HEADER_PATH_ID} className="flex min-w-0 flex-1 items-center lg:hidden" />
 
-                {home ? (
+                {learn ? (
                     <span className="hidden flex-1 lg:block" />
                 ) : (
                     <div data-header-search className="ml-auto hidden max-w-[400px] flex-1 lg:block">
@@ -85,7 +85,7 @@ export function SiteHeader() {
                 )}
 
                 <div className="flex flex-none items-center gap-1 lg:gap-7">
-                    {!home && (
+                    {!learn && (
                         <Link href="/search" aria-label="Search kanji" className={cn(ICON_BUTTON, "lg:hidden")}>
                             <Search aria-hidden />
                         </Link>

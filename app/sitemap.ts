@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     const staticPages: MetadataRoute.Sitemap = [
         { url: url("/"), changeFrequency: "daily", priority: 1 },
+        { url: url("/learn"), changeFrequency: "weekly", priority: 0.9 },
         { url: url("/browse"), changeFrequency: "weekly", priority: 0.9 },
         { url: url("/radicals"), changeFrequency: "monthly", priority: 0.8 },
         { url: url("/categories"), changeFrequency: "monthly", priority: 0.8 },

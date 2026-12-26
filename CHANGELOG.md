@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- The home page is now a gallery: 137 kanji, one per screen, each flowing from its oracle bone form through bronze and seal script to today (`components/Gallery/`, `lib/gallery/kanji.ts`). Scroll, swipe, drag or arrow keys move on, the timeline stops at any age or between two, and `/#馬` links to a kanji.
+  - The Wall view puts them all on an endless surface to drag, regrouped by theme, strokes or JLPT level, at any age. A kanji under the pointer shows its oldest form.
+  - Glyphs are drawn with WebGL from distance fields in `public/gallery` (`pnpm data:gallery`), loaded a few kanji at a time: about 240 KB for the first screen. Without WebGL or the files, today's form shows as text; without JavaScript the page is the first kanji and a list of links; with reduced motion nothing flows or slides.
+
+### Changed
+- The former home page (search, where you left off, ten themes, parts) moved to `/learn`, which 学 Learn in the header and the tab bar now opens. `/learn` no longer redirects to `/practice`.
+- The header search is on the home page too, and the site footer is not: the gallery fills the screen and its About note links the credits.
+
 ### Security
 - `/api/analyze-kanji` (the handwriting check that calls Gemini with the site's key) now refuses requests that don't come from the site's own pages (403), bodies over about 200 KB (413), and anything but one kanji plus a PNG data URL (400), before it spends a Gemini call. The kanji was pasted into the prompt as sent, so any text could ride along. The checks live in `lib/analyze-guard.ts` with tests. A Vercel Firewall rule also caps the endpoint at 10 requests per minute per IP.
 
