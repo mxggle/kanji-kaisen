@@ -10,6 +10,7 @@ Every page follows one small system with five rules: **colour = theme**, **line 
 
 ## Features
 
+- 🏛️ **A gallery for a front door.** The home page is an endless wall of 137 kanji that flows from oracle bone through bronze and seal script to today. Drag it anywhere, regroup it by theme, strokes or JLPT level, or turn it back to any age. Click a kanji to see it alone, then scroll, swipe or use the arrow keys for the next.
 - 📖 **A page per kanji, readings first.** One block per reading (on'yomi in compounds, kun'yomi on its own) with the words that use it, and irregular readings marked. The page also has:
   - the parts with their role (meaning or sound)
   - "How it was built": the parts assemble, then the sourced ancient forms
@@ -31,7 +32,8 @@ Every page follows one small system with five rules: **colour = theme**, **line 
 
 | Route | What it is |
 |---|---|
-| `/` | Learn home: search, where you left off, ten theme gates, reading a kanji by its parts, other ways in |
+| `/` | The gallery: a wall of 137 kanji from oracle bone to today (`/#馬` opens one) |
+| `/learn` | Learn: search, where you left off, ten theme gates, reading a kanji by its parts, other ways in |
 | `/kanji/[char]` | Kanji page (statically generated for every kanji); `#learn` opens the four-step layer |
 | `/radicals`, `/radical/[key]` | Radical index and radical journey pages |
 | `/categories`, `/category/[slug]` | Theme index and theme pages |
@@ -45,7 +47,7 @@ Every page follows one small system with five rules: **colour = theme**, **line 
 | `/settings` | Skin, classic-practice options and reset tools |
 | `/system` | The design system's components in both skins (not indexed) |
 
-`/learn` redirects to `/practice` and `/heatmap` to `/browse`.
+`/heatmap` redirects to `/browse`.
 
 ## Design
 
@@ -63,6 +65,7 @@ Each source keeps its own file and licence. Share-alike data is never mixed into
 - **[Wiktionary](https://en.wiktionary.org)**: glyph origins, each with its page revision (`lib/core/etymology.wiktionary.json`). CC BY-SA 4.0.
 - **[Wikimedia Commons, Ancient Chinese characters project](https://commons.wikimedia.org/wiki/Commons:Ancient_Chinese_characters_project)**: oracle bone, bronze and seal forms (`public/ancient`). Only public-domain files and CC0 tracings from Academia Sinica are used; Richard Sears–sourced files are excluded. Per-file credits are in `lib/core/ancient-forms.json` and at `/about/ancient-forms`.
 - **[Academia Sinica 小學堂 字形演變](https://xiaoxue.iis.sinica.edu.tw/yanbian)**: oracle bone, bronze and seal glyphs for stages Commons can't fill (`public/ancient/*.png`). Glyph images and glyph data from its query interface are [CC0 1.0](https://xiaoxue.iis.sinica.edu.tw/License/License); they are cropped, made transparent and recoloured, never redrawn.
+- **Gallery ink** (`public/gallery`): distance fields built from the ancient forms above and from [Shippori Mincho B1](https://fonts.google.com/specimen/Shippori+Mincho+B1) (OFL 1.1) by `pnpm data:gallery`. The list of kanji and their short origins (from Wiktionary, CC BY-SA 4.0) is `lib/gallery/kanji.ts`.
 - JLPT levels are unofficial community lists (via [kanjiapi.dev](https://kanjiapi.dev)); jōyō kanji missing from them are shown as N1. Memory stories are original mnemonics written for this site, kept apart from sourced origins.
 
 ## Development

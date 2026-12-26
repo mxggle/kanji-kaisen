@@ -106,7 +106,7 @@ export function AtlasPath({ steps, prev, next, more, inHeader = true, className 
     return (
         <>
             <nav aria-label="Atlas path" data-enter="fade" className={cn("hidden min-h-14 flex-wrap items-center gap-2.5 py-3 text-sm text-ink-3 lg:flex", className)}>
-                <Link href="/" className="transition-colors hover:text-ink">
+                <Link href="/learn" className="transition-colors hover:text-ink">
                     Learn
                 </Link>
                 {steps.map((step, i) => (

@@ -113,7 +113,7 @@ export function SearchBox({
 
     const hero = variant === "hero";
 
-    // "/" focuses a hero box where the header has no search (the home page).
+    // "/" focuses a hero box where the header has no search (/learn).
     useEffect(() => {
         if (!hero || shortcut !== "/") return;
         const onKey = (e: KeyboardEvent) => {

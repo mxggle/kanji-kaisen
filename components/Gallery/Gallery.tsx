@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useRef } from "react";
+import { trackEvent } from "@/lib/analytics";
+import { kanjiPath } from "@/lib/atlas/paths";
+import { buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
+import { startGallery } from "./engine";
+import type { GalleryData } from "./types";
+import s from "./gallery.module.css";
+
+/** Without JS there is no canvas: the wall is a plain list of links. */
+const NO_SCRIPT = `
+[data-gallery]{height:auto!important;container-type:inline-size!important}
+[data-gallery] [data-g="frame"]{position:relative!important}
+[data-gallery] :is([data-g="canvas"],[data-g="slot"],[data-g="left"],[data-g="right"]),[data-gallery] [data-chromeless]{display:none!important}
+[data-gallery] [data-g="wall"]{position:static!important;visibility:visible!important;opacity:1!important;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;padding:40px 20px}
+[data-gallery] [data-g="wall"] a{position:static!important;width:88px!important;height:auto!important}
+[data-gallery] [data-g="wall"] a>span:first-child{display:block!important}`;
+
+/**
+ * The home page: 137 kanji on an endless wall, flowing from oracle bone to
+ * today, each of which opens on its own. Fills the screen under the header,
+ * above the phone tab bar.
+ *
+ * React renders this once; engine.ts moves everything after that, finding its
+ * parts by data-g. Keep state out of here, or a re-render would undo its work.
+ */
+export function Gallery({ data }: { data: GalleryData }) {
+    const root = useRef<HTMLElement>(null);
+    const about = useRef<HTMLDialogElement>(null);
+    const router = useRouter();
+
+    useEffect(
+        () =>
+            startGallery(root.current!, data, {
+                onLink: (href) => startTransition(() => router.push(href)),
+                onPrefetch: (href) => router.prefetch(href),
+                onEvent: (name, kanji) => trackEvent(name, { kanji }),
+            }),
+        [data, router],
+    );
+
+    const first = data.kanji[0];
+    return (
+        <section ref={root} data-gallery data-view="wall" aria-label="Kanji gallery" className={s.gallery}>
+            <noscript>
+                <style>{NO_SCRIPT}</style>
+            </noscript>
+            <h1 className="sr-only">Kanji Kaisen, a free kanji atlas: how {data.kanji.length} kanji changed from oracle bone to today</h1>
+            <div data-g="frame" className={s.frame}>
+                <div data-g="slot" className={s.slot}>
+                    <span data-g="plain" lang="ja" aria-hidden className={s.plain}>
+                        {first.char}
+                    </span>
+                </div>
+                <canvas data-g="canvas" aria-hidden className={s.canvas} />
+
+                <div data-g="wall" className={s.wall}>
+                    {data.kanji.map((k) => (
+                        <a key={k.char} href={kanjiPath(k.char)} draggable={false} className={s.tile}>
+                            <span lang="ja" className={s.tileGlyph}>
+                                {k.char}
+                            </span>
+                            <span className="sr-only" lang="ja">
+                                {k.char}
+                            </span>{" "}
+                            <span>{k.meaning}</span>
+                        </a>
+                    ))}
+                </div>
+
+                <div data-chromeless role="group" aria-label="View" className={s.views}>
+                    <button type="button" data-g="view-wall" aria-pressed="true">
+                        <span>Wall</span>
+                    </button>
+                    <button type="button" data-g="view-one" aria-pressed="false">
+                        <span>One</span>
+                    </button>
+                </div>
+
+                <div data-g="left" className={cn(s.side, s.left)}>
+                    <p data-g="stage-jp" lang="ja" className={s.stageJp}>
+                        楷書
+                    </p>
+                    <p data-g="stage" className={s.stage}>
+                        Today’s form
+                    </p>
+                    <p data-g="when" className={s.when}>
+                        Brush and print
+                    </p>
+                    <p data-g="source" className={s.source} />
+                </div>
+
+                <div data-g="right" aria-live="polite" className={cn(s.side, s.right)}>
+                    <h2 data-g="meaning" className={s.meaning}>
+                        {first.meaning}
+                    </h2>
+                    <p data-g="readings" lang="ja" className={s.readings}>
+                        {first.readings.join("　")}
+                    </p>
+                    <p data-g="facts" className={s.facts}>
+                        {first.strokes} strokes, JLPT {first.jlpt}, {data.themes[first.theme].name}
+                    </p>
+                    <p data-g="origin" className={s.origin}>
+                        {first.origin}
+                    </p>
+                    {/* A plain link: the engine moves its href along and navigates through the router. */}
+                    <a data-g="open" href={kanjiPath(first.char)} draggable={false} className={s.open}>
+                        Learn{" "}
+                        <span data-g="open-char" lang="ja">
+                            {first.char}
+                        </span>
+                    </a>
+                </div>
+
+                <div data-chromeless className={s.foot}>
+                    <div data-g="jump" role="group" aria-label="Go to a group" className={s.jump} />
+                    <div className={s.row}>
+                        <div>
+                            <div data-g="step" className={s.step}>
+                                <button type="button" data-g="prev" aria-label="Previous kanji">
+                                    ←
+                                </button>
+                                <span data-g="count">1 of {data.kanji.length}</span>
+                                <button type="button" data-g="next" aria-label="Next kanji">
+                                    →
+                                </button>
+                            </div>
+                            <div data-g="sort" role="group" aria-label="Arrange the wall by" className={s.sort}>
+                                <button type="button" data-sort="theme" aria-pressed="true">
+                                    Theme
+                                </button>
+                                <button type="button" data-sort="strokes" aria-pressed="false">
+                                    Strokes
+                                </button>
+                                <button type="button" data-sort="jlpt" aria-pressed="false">
+                                    JLPT
+                                </button>
+                            </div>
+                        </div>
+                        <div data-g="ages" role="group" aria-label="Age of the writing" className={s.ages}>
+                            {["Oracle bone", "Bronze", "Seal", "Today"].map((label, i) => (
+                                <button key={label} type="button" aria-pressed={i === 3} style={{ left: `${i * 25}%` }}>
+                                    {label}
+                                </button>
+                            ))}
+                            <div aria-hidden className={s.rail}>
+                                <div data-g="dot" className={s.dot} />
+                            </div>
+                        </div>
+                        <div className={s.end}>
+                            <span className={s.hint}>
+                                <span>Drag to look around, click a kanji to open it</span>
+                                <span>Scroll or use the arrow keys</span>
+                            </span>
+                            <button type="button" onClick={() => about.current?.showModal()}>
+                                About
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <dialog ref={about} aria-labelledby="gallery-about" className={s.about} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+                <div>
+                    <h2 id="gallery-about">About this gallery</h2>
+                    <p>
+                        These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
+                    </p>
+                    <p>{data.kanji.filter((k) => k.older).length} of them were later simplified or replaced, so their older stages show the original character. The caption names it.</p>
+                    <p>
+                        Ancient forms: Wikimedia Commons and Academia Sinica 小學堂 (<Link href="/about/ancient-forms">credits for every file</Link>). Origins: shortened from Wiktionary, CC BY-SA 4.0. Readings: KANJIDIC2. Today’s form: Shippori Mincho B1. See <Link href="/about">all sources and licences</Link>.
+                    </p>
+                    <button type="button" className={buttonClass({ variant: "primary" })} onClick={() => about.current?.close()}>
+                        Back to the gallery
+                    </button>
+                </div>
+            </dialog>
+        </section>
+    );
+}

@@ -6,7 +6,7 @@ test("the four places keep their names and URLs", () => {
     assert.deepEqual(
         PLACES.map((p) => [p.label, p.href, p.jp]),
         [
-            ["Learn", "/", "学"],
+            ["Learn", "/learn", "学"],
             ["Browse", "/browse", "探"],
             ["My list", "/my-list", "墨"],
             ["Teach", "/teach", "教"],
@@ -14,8 +14,8 @@ test("the four places keep their names and URLs", () => {
     );
 });
 
-test("Learn owns home, themes, radicals and kanji", () => {
-    for (const path of ["/", "/categories", "/category/nature-elements", "/radicals", "/radical/ki", "/kanji/休", "/kanji/%E4%BC%91"]) {
+test("Learn owns its page, themes, radicals and kanji", () => {
+    for (const path of ["/learn", "/categories", "/category/nature-elements", "/radicals", "/radical/ki", "/kanji/休", "/kanji/%E4%BC%91"]) {
         assert.equal(placeFor(path), "learn", path);
     }
 });
@@ -45,8 +45,8 @@ test("Teach owns teach, its outputs and student links", () => {
     assert.equal(placeFor("/set"), "teach");
 });
 
-test("about, settings and unknown routes have no place", () => {
-    for (const path of ["/about", "/about/ancient-forms", "/settings", "/nope", "/kanjis", "/browsers"]) {
+test("home, about, settings and unknown routes have no place", () => {
+    for (const path of ["/", "", "/about", "/about/ancient-forms", "/settings", "/nope", "/kanjis", "/browsers"]) {
         assert.equal(placeFor(path), null, path);
     }
 });
@@ -54,7 +54,7 @@ test("about, settings and unknown routes have no place", () => {
 test("trailing slashes don't change the place", () => {
     assert.equal(placeFor("/browse/"), "browse");
     assert.equal(placeFor("/kanji/休/"), "learn");
-    assert.equal(placeFor(""), "learn");
+    assert.equal(placeFor("/learn/"), "learn");
 });
 
 test("only theme, radical and kanji pages have an atlas path", () => {

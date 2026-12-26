@@ -1,0 +1,555 @@
+/*
+ * The home page gallery (Gallery.tsx, engine.ts). It fills the screen between
+ * the header (57px, 65px from lg) and the phone tab bar (76px), and its own
+ * size, not the window's, decides the layout: hence the container units.
+ */
+.gallery {
+  position: relative;
+  height: calc(100dvh - 57px - 76px - env(safe-area-inset-bottom));
+  min-height: 430px;
+  overflow: hidden;
+  container: gallery / size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 1024px) {
+  .gallery {
+    height: calc(100dvh - 65px);
+  }
+}
+
+/* --g: side of the big glyph. --mid: its centre. */
+.frame {
+  --g: clamp(160px, min(100cqh - 165px, 50cqw), 760px);
+  --mid: calc(50px + (100cqh - 158px) / 2);
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+.gallery[data-drag] .frame {
+  cursor: grabbing;
+}
+.frame button {
+  color: var(--ink-3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-ui) var(--ease-out);
+}
+.frame button:hover,
+.frame button[aria-pressed="true"],
+.frame button[aria-current="true"] {
+  color: var(--ink);
+}
+
+.slot {
+  position: absolute;
+  left: calc(50% - var(--g) / 2);
+  top: calc(var(--mid) - var(--g) / 2);
+  width: var(--g);
+  height: var(--g);
+  pointer-events: none;
+}
+/* Today's form as text: first paint, and wherever the ink can't be drawn. Same size and place as the ink. */
+.plain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 calc(var(--g) * 1.0125) / 1 var(--font-jp);
+  transition: opacity 0.4s var(--ease-out);
+}
+.gallery[data-ink="on"] .plain,
+.gallery[data-view="wall"] .plain {
+  opacity: 0;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ the wall */
+
+.wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s,
+    visibility 0s 0.35s;
+}
+.gallery[data-ready][data-view="wall"] .wall {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s 0.25s;
+}
+.tile,
+.wall [data-heading] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell-w, 120px);
+  height: var(--cell-h, 142px);
+  will-change: transform;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px 2px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--ink-3);
+  cursor: inherit;
+}
+.tile:hover {
+  color: var(--ink);
+}
+.tile:focus-visible {
+  outline-offset: -4px;
+}
+/* The glyph as text, only where the ink can't be drawn. A system face: a wall of web font slices is megabytes. */
+.tileGlyph {
+  display: none;
+  margin-bottom: 8px;
+  font: 600 calc(var(--cell-w, 120px) * 0.6) / 1 "Hiragino Mincho ProN", "Yu Mincho", serif;
+  color: var(--ink);
+}
+.gallery[data-gl="off"] .tileGlyph,
+.tile[data-plain] .tileGlyph {
+  display: block;
+}
+.wall [data-heading] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 14px;
+  pointer-events: none;
+}
+.wall [data-heading] b {
+  font: 600 clamp(20px, calc(var(--cell-w) * 0.19), 27px) / 1.05 var(--font-disp);
+  white-space: nowrap;
+  color: var(--c);
+}
+.wall [data-heading] span {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------- the controls */
+
+.views {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 50%;
+  display: flex;
+  gap: 22px;
+  translate: -50% 0;
+}
+.views button {
+  min-height: 44px;
+}
+.views button span {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+}
+.views button[aria-pressed="true"] span {
+  border-color: var(--c);
+}
+/* The wall fades out under the controls. */
+.views::before,
+.foot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.views::before {
+  inset: -6px -100vw -30px;
+  background: linear-gradient(var(--bg) 55%, transparent);
+}
+.foot::before {
+  inset: -56px 0 0;
+  background: linear-gradient(transparent, var(--bg) 60px);
+}
+.gallery[data-view="wall"] :is(.views, .foot)::before {
+  opacity: 1;
+}
+
+.side {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mid) - var(--g) * 0.42);
+  transition:
+    opacity 0.35s var(--ease-out),
+    transform 0.6s var(--ease-out);
+}
+.side[data-swap] {
+  opacity: 0;
+  transform: translateY(8px);
+  transition-duration: 0.14s;
+}
+.gallery[data-view="wall"] .side {
+  opacity: 0;
+  visibility: hidden;
+}
+.left {
+  left: max(clamp(16px, 2.6cqw, 32px), calc(50% - 590px));
+  width: min(210px, calc(50% - var(--g) / 2 - 40px));
+}
+.right {
+  left: calc(50% + var(--g) / 2 + 34px);
+  width: min(290px, calc(50% - var(--g) / 2 - 58px));
+}
+.stageJp {
+  font: 600 21px / 1.3 var(--font-jp);
+}
+.stage {
+  font: 500 21px / 1.15 var(--font-disp);
+}
+.when,
+.origin {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.source,
+.facts {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+.meaning {
+  margin-bottom: 10px;
+  font: 600 clamp(32px, 3.6cqw, 50px) / 1.02 var(--font-disp);
+  text-wrap: balance;
+}
+.readings {
+  font: 600 18px / 1.5 var(--font-jp);
+}
+.origin {
+  margin-top: 18px;
+  text-wrap: pretty;
+}
+.origin:empty {
+  display: none;
+}
+.open {
+  display: inline-block;
+  margin-top: 8px;
+  line-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: var(--c);
+  text-underline-offset: 5px;
+}
+.open span {
+  font-family: var(--font-jp);
+  font-weight: 600;
+}
+
+.foot {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 0 clamp(16px, 2.6cqw, 32px) 12px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 400px) 1fr;
+  align-items: end;
+  gap: 16px;
+}
+.ages {
+  position: relative;
+  height: 92px;
+  cursor: pointer;
+}
+.ages button {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 25%;
+  height: 100%;
+  padding-top: 58px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.rail {
+  position: absolute;
+  left: 12.5%;
+  right: 12.5%;
+  bottom: 7px;
+  height: 1px;
+  background: var(--line-2);
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  top: -3px;
+  left: 100%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+/* As text a kanji only has today's form: no timeline then. */
+.gallery[data-ink="off"] .ages {
+  visibility: hidden;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.step button {
+  width: 44px;
+  height: 44px;
+  font-size: 19px;
+}
+.step button:first-child {
+  margin-left: -14px;
+}
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.end button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.hint {
+  transition: opacity 0.4s;
+}
+.gallery[data-used] .hint {
+  opacity: 0;
+}
+.gallery[data-view="wall"] .hint span:last-child,
+.gallery[data-view="one"] .hint span:first-child {
+  display: none;
+}
+
+.sort,
+.jump {
+  display: none;
+}
+.gallery[data-view="wall"] .sort {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+}
+.gallery[data-view="wall"] .step {
+  display: none;
+}
+.gallery[data-view="wall"] .ages {
+  height: 44px;
+}
+.gallery[data-view="wall"] .ages button {
+  padding-top: 8px;
+}
+.sort button {
+  min-height: 44px;
+}
+.sort button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-color: var(--c);
+  text-underline-offset: 6px;
+}
+.gallery[data-view="wall"] .jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.jump button {
+  min-height: 32px;
+}
+.jump i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* ------------------------------------------------------------- narrow */
+
+@container gallery (max-width: 860px) {
+  .frame {
+    --below: 190px;
+    --g: clamp(150px, min(100cqh - 206px - var(--below), 86cqw), 620px);
+    --mid: calc(64px + var(--g) / 2);
+  }
+  .views {
+    left: auto;
+    right: 16px;
+    gap: 18px;
+    translate: none;
+  }
+  .left {
+    top: 12px;
+    left: 16px;
+    width: calc(100% - 140px);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 10px;
+    align-items: baseline;
+  }
+  .stageJp {
+    font-size: 17px;
+  }
+  .stage {
+    font-size: 19px;
+  }
+  .when {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .source {
+    display: none;
+  }
+  .right {
+    top: calc(var(--mid) + var(--g) / 2 + 4px);
+    left: 16px;
+    width: calc(100% - 32px);
+  }
+  .meaning {
+    margin-bottom: 0;
+    font-size: 34px;
+  }
+  .readings {
+    font-size: 16px;
+  }
+  .origin {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .open {
+    margin-top: 0;
+    font-size: 15px;
+  }
+  .foot {
+    padding: 0 16px 4px;
+  }
+  .row {
+    grid-template-columns: 1fr auto;
+    gap: 0 16px;
+  }
+  .ages {
+    grid-column: 1 / -1;
+    order: -1;
+    height: 86px;
+  }
+  .hint {
+    display: none;
+  }
+  .gallery[data-view="wall"] .jump {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin: 0 -16px 2px;
+    padding: 0 16px;
+    overflow-x: auto;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+  .jump button {
+    flex: none;
+    min-height: 40px;
+  }
+}
+/* Short phones: first the facts go, then the origin. */
+@container gallery (max-width: 860px) and (max-height: 680px) {
+  .frame {
+    --below: 165px;
+  }
+  .facts {
+    display: none;
+  }
+}
+@container gallery (max-width: 860px) and (max-height: 570px) {
+  .frame {
+    --below: 105px;
+  }
+  .origin {
+    display: none;
+  }
+}
+@container gallery (min-width: 861px) and (max-height: 470px) {
+  .origin {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------- the notes */
+
+.about {
+  width: min(620px, calc(100vw - 32px));
+  max-height: 82vh;
+  margin: auto;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.about::backdrop {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+}
+.about > div {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: clamp(20px, 4vw, 36px);
+}
+.about h2 {
+  font: 600 34px / 1.05 var(--font-disp);
+}
+.about p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.about a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery *,
+  .gallery *::before {
+    transition: none !important;
+  }
+}
+@media print {
+  .views,
+  .foot {
+    display: none;
+  }
+}

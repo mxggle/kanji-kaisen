@@ -16,6 +16,9 @@ export type AnalyticsEvent =
     | "study_started"
     | "study_completed"
     | "feedback_clicked"
+    // Gallery (home)
+    | "gallery_tile_opened" // {kanji}
+    | "gallery_kanji_opened" // {kanji}
     // Story atlas
     | "journey_played" // {radical, stages}
     | "build_played" // {kanji}
