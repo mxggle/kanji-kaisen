@@ -10,7 +10,10 @@ All notable changes to this project will be documented in this file.
   - Glyphs are drawn with WebGL from distance fields in `public/gallery` (`pnpm data:gallery`): two small sheets for the wall (about 815 KB), and full-size files loaded a few kanji at a time as they are opened. Without WebGL or the files, today's form shows as text; without JavaScript the page is a list of links; with reduced motion nothing flows or slides.
 - Links to the home page now show a picture when shared (`app/opengraph-image.png`).
 
+- A Labels switch at the bottom of the wall, off by default and remembered, shows the English names, the group headings and the ways to sort. While it is off a name shows only under the pointer, and the wall has no empty cells.
+
 ### Changed
+- On the home page the site header is tucked away behind a small handle (`components/Layout/useTuckedHeader.ts`). It comes down when the handle is clicked or pulled, the mouse reaches the top edge, a search starts with `/`, or the wall is scrolled up for a while, and leaves by itself.
 - The former home page (search, where you left off, ten themes, parts) moved to `/learn`, which 学 Learn in the header and the tab bar now opens. `/learn` no longer redirects to `/practice`.
 - The header search is on the home page too, and the site footer is not: the gallery fills the screen and its About note links the credits.
 

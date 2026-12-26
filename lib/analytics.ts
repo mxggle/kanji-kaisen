@@ -18,6 +18,7 @@ export type AnalyticsEvent =
     | "feedback_clicked"
     // Gallery (home)
     | "gallery_tile_opened" // {kanji}
+    | "gallery_labels_changed" // {labels: on | off}
     | "gallery_kanji_opened" // {kanji}
     // Story atlas
     | "journey_played" // {radical, stages}

@@ -121,4 +121,4 @@ Plays once per browser session when the visit starts on `/` (`components/Motion/
 
 ## The gallery
 
-The home page (`components/Gallery/`) draws its glyphs on one canvas, outside the hooks above, but in the same language: a kanji **soaks in** from the middle of its strokes, and between two ages the ink swells, roughens and settles. `engine.ts` eases everything towards its target each frame and stops the loop when nothing moves. The wall plays through the ages once per visit. With reduced motion every value jumps to its target and nothing starts older than today's form.
+The home page (`components/Gallery/`) draws its glyphs on one canvas, outside the hooks above, but in the same language: a kanji **soaks in** from the middle of its strokes, and between two ages the ink swells, roughens and settles. `engine.ts` eases everything towards its target each frame and stops the loop when nothing moves. The wall plays through the ages once per visit. With reduced motion every value jumps to its target and nothing starts older than today's form. The site header slides in and out above it, and stays in place until the site intro has landed its mark on the logo.
