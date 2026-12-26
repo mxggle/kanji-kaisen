@@ -14,9 +14,9 @@ layout(location=0) in vec2 corner;
 layout(location=1) in vec4 box;    // centre x, y and size, device px; 1: read the small sheet
 layout(location=2) in vec4 state;  // glyph index, age, ink 0-1, opacity (+2: large)
 uniform vec2 view;
-out vec2 uv; out vec2 noiseAt; flat out vec4 s; flat out vec2 cell; flat out float small;
+out vec2 uv; out vec2 noiseAt; flat out vec4 s; flat out vec2 cell; flat out float small; flat out float px;
 void main() {
-  s = state; small = box.w; uv = corner; noiseAt = corner * 3. + state.x * 7.3;
+  s = state; small = box.w; px = box.z; uv = corner; noiseAt = corner * 3. + state.x * 7.3;
   cell = vec2(mod(state.x, ${INK_COLS}.), floor(state.x / ${INK_COLS}.));
   vec2 p = (box.xy + (corner - .5) * box.z) / view * 2. - 1.;
   gl_Position = vec4(p.x, -p.y, 0, 1);
@@ -25,7 +25,7 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D ancient, today, ancientTile, todayTile; uniform vec3 ink;
-in vec2 uv, noiseAt; flat in vec4 s; flat in vec2 cell; flat in float small; out vec4 color;
+in vec2 uv, noiseAt; flat in vec4 s; flat in vec2 cell; flat in float small; flat in float px; out vec4 color;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p) {
@@ -58,7 +58,8 @@ void main() {
   float soak = s.z, grain = noise(noiseAt * 2.) * .65 + noise(noiseAt * 7.) * .35, wet = 4. * soak * (1. - soak);
   d += (grain - .5) * (.05 * flow + .34 * wet);
   float edge = .5 - .055 * flow + (1. - soak) * .62;
-  float aa = max(fwidth(d) * .75, .0008) + .012 * flow + .05 * wet;
+  // One px is 3.33 / px of the packed distance. Far from the ink the files are coarse, and their steps must not pass for an edge.
+  float aa = max(min(fwidth(d) * .75, 4. / px), .0008) + .012 * flow + .05 * wet;
   float a = smoothstep(edge - aa, edge + aa, d) * min(1., soak * 4.) * (large ? .93 + .1 * grain : 1.) * fract(s.w);
   color = vec4(ink, 1.) * clamp(a, 0., 1.);
 }`;
