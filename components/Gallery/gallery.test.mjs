@@ -57,6 +57,19 @@ test("a heading stands before its kanji, never at the end of a row", () => {
     }
 });
 
+test("without headings the kanji close ranks", () => {
+    const wall = arrangeWall(kanji, "jlpt", THEMES, 4, 6, false);
+    assert.deepEqual([...wall.cells].sort((a, b) => a - b), kanji.map((_, i) => i));
+    assert.ok(wall.groups.every((g) => g.cell === -1));
+    // Every cell is taken, and what is repeated stands far away.
+    for (const [cols, rows] of [[6, 9], [11, 7], [26, 14]]) {
+        const w = arrangeWall(kanji, "theme", THEMES, cols, rows, false);
+        const cells = [...w.cells, ...w.repeats.map((r) => r.cell)];
+        assert.deepEqual(cells.sort((a, b) => a - b), Array.from({ length: w.cols * w.rows }, (_, i) => i));
+        assert.ok(w.repeats.every((r) => r.item >= 0 && r.item < kanji.length));
+    }
+});
+
 test("groups are named and ordered", () => {
     const names = (sort) => arrangeWall(kanji, sort, THEMES, 9, 5).groups.map((g) => g.name);
     assert.deepEqual(names("theme"), THEMES);

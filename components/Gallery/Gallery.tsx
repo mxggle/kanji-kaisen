@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
+import { X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { kanjiPath } from "@/lib/atlas/paths";
 import { buttonClass } from "@/components/ui/Button";
@@ -13,17 +14,21 @@ import s from "./gallery.module.css";
 
 /** Without JS there is no canvas: the wall is a plain list of links. */
 const NO_SCRIPT = `
+header[data-tucked]{position:relative!important;transform:none!important}
+header[data-tucked]>button{display:none!important}
 [data-gallery]{height:auto!important;container-type:inline-size!important}
 [data-gallery] [data-g="frame"]{position:relative!important}
 [data-gallery] :is([data-g="canvas"],[data-g="slot"],[data-g="left"],[data-g="right"]),[data-gallery] [data-chromeless]{display:none!important}
 [data-gallery] [data-g="wall"]{position:static!important;visibility:visible!important;opacity:1!important;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;padding:40px 20px}
 [data-gallery] [data-g="wall"] a{position:static!important;width:88px!important;height:auto!important}
+[data-gallery] [data-g="wall"] a>span{opacity:1!important}
 [data-gallery] [data-g="wall"] a>span:first-child{display:block!important}`;
 
 /**
  * The home page: 137 kanji on an endless wall, flowing from oracle bone to
- * today, each of which opens on its own. Fills the screen under the header,
- * above the phone tab bar.
+ * today, each of which opens on its own. Fills the screen
+ * above the phone tab bar; the site header is tucked behind a handle. Names and
+ * groups are off until the Labels switch turns them on.
  *
  * React renders this once; engine.ts moves everything after that, finding its
  * parts by data-g. Keep state out of here, or a re-render would undo its work.
@@ -38,16 +43,25 @@ export function Gallery({ data }: { data: GalleryData }) {
             startGallery(root.current!, data, {
                 onLink: (href) => startTransition(() => router.push(href)),
                 onPrefetch: (href) => router.prefetch(href),
-                onEvent: (name, kanji) => trackEvent(name, { kanji }),
+                onEvent: trackEvent,
             }),
         [data, router],
     );
 
     const first = data.kanji[0];
+    const credit = (
+        <>
+            Built by{" "}
+            <a href="https://www.harrysui.me/" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
+                Harry
+            </a>
+        </>
+    );
     return (
         <section ref={root} data-gallery data-view="wall" aria-label="Kanji gallery" className={s.gallery}>
             <noscript>
                 <style>{NO_SCRIPT}</style>
+                <p className="pt-6 text-center text-sm text-ink-2">{credit}</p>
             </noscript>
             <h1 className="sr-only">Kanji Kaisen, a free kanji atlas: how {data.kanji.length} kanji changed from oracle bone to today</h1>
             <div data-g="frame" className={s.frame}>
@@ -67,19 +81,15 @@ export function Gallery({ data }: { data: GalleryData }) {
                             <span className="sr-only" lang="ja">
                                 {k.char}
                             </span>{" "}
-                            <span>{k.meaning}</span>
+                            <span className={s.name}>{k.meaning}</span>
                         </a>
                     ))}
                 </div>
 
-                <div data-chromeless role="group" aria-label="View" className={s.views}>
-                    <button type="button" data-g="view-wall" aria-pressed="true">
-                        <span>Wall</span>
-                    </button>
-                    <button type="button" data-g="view-one" aria-pressed="false">
-                        <span>One</span>
-                    </button>
-                </div>
+                <button type="button" data-chromeless data-g="view-wall" className={s.back}>
+                    Back to the wall
+                    <X aria-hidden />
+                </button>
 
                 <div data-g="left" className={cn(s.side, s.left)}>
                     <p data-g="stage-jp" lang="ja" className={s.stageJp}>
@@ -119,7 +129,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                 <div data-chromeless className={s.foot}>
                     <div data-g="jump" role="group" aria-label="Go to a group" className={s.jump} />
                     <div className={s.row}>
-                        <div>
+                        <div className={s.start}>
                             <div data-g="step" className={s.step}>
                                 <button type="button" data-g="prev" aria-label="Previous kanji">
                                     ←
@@ -129,6 +139,10 @@ export function Gallery({ data }: { data: GalleryData }) {
                                     →
                                 </button>
                             </div>
+                            <button type="button" role="switch" aria-checked="false" data-g="labels" className={s.labels}>
+                                <span aria-hidden className={s.track} />
+                                Labels
+                            </button>
                             <div data-g="sort" role="group" aria-label="Arrange the wall by" className={s.sort}>
                                 <button type="button" data-sort="theme" aria-pressed="true">
                                     Theme
@@ -166,7 +180,10 @@ export function Gallery({ data }: { data: GalleryData }) {
 
             <dialog ref={about} aria-labelledby="gallery-about" className={s.about} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
                 <div>
-                    <h2 id="gallery-about">About this gallery</h2>
+                    <div>
+                        <h2 id="gallery-about">About this gallery</h2>
+                        <p className="mt-1">{credit}</p>
+                    </div>
                     <p>
                         These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
                     </p>

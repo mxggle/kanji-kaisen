@@ -2,6 +2,7 @@
 // (wheel, drag, swipe, keys, buttons). React renders the markup once
 // (Gallery.tsx) and never touches it again; this owns it until destroy().
 
+import { peekHeader } from "@/components/Layout/useTuckedHeader";
 import { prefersReducedMotion } from "@/components/Motion/tokens";
 import { createInk, type Glyph } from "./ink";
 import { arrangeWall, mod, nearest, type Wall, type WallGroup } from "./layout";
@@ -22,11 +23,17 @@ const HOLD = 0.62;
 const FLOW = 0.85;
 /** The wall flows from oracle bone to today once per visit. */
 let toldOnWall = false;
+/** Remembers that the wall's labels are on. */
+const LABELS_KEY = "kanji-gallery-labels";
+/** Moving up the wall this far (px) brings the site header down. */
+const CLIMB = 220;
 /** The wall's focal point sits above the footer. */
 const FOOT = 60;
 
 interface Item extends Omit<Glyph, "opacity"> {
     link: HTMLElement;
+    /** Fills a cell left over on the wall with a kanji that has its own place elsewhere. */
+    repeat: boolean;
     /** Place on the wall now, and where it is going (world px). */
     wx: number;
     wy: number;
@@ -49,7 +56,7 @@ interface Item extends Omit<Glyph, "opacity"> {
 export interface GalleryOptions {
     onLink(href: string): void;
     onPrefetch(href: string): void;
-    onEvent(name: "gallery_tile_opened" | "gallery_kanji_opened", kanji: string): void;
+    onEvent(name: "gallery_tile_opened" | "gallery_kanji_opened" | "gallery_labels_changed", detail: Record<string, string>): void;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -72,6 +79,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     const dot = part("dot");
     const sides = [part("left"), part("right")];
     const ageButtons = [...ages.querySelectorAll<HTMLButtonElement>("button")];
+    const labelSwitch = part("labels");
     const sortButtons = [...part("sort").querySelectorAll<HTMLButtonElement>("button")];
 
     let W = 0, H = 0, dpr = 1, bounds = root.getBoundingClientRect();
@@ -80,7 +88,14 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     let current = 0;
     let onWall = true;
     let sort: WallSort = "theme";
-    let wall: Wall = { cols: 1, rows: 1, groups: [], cells: [] };
+    let labels = false;
+    try {
+        labels = window.localStorage.getItem(LABELS_KEY) === "on";
+    } catch {
+        // Storage is blocked: the switch works for this visit.
+    }
+    let climbed = 0;
+    let wall: Wall = { cols: 1, rows: 1, groups: [], cells: [], repeats: [] };
     let cellW = 1, cellH = 1;
     let headings: { el: HTMLElement; x: number; y: number }[] = [];
     let wallAge: Age = TODAY;
@@ -97,13 +112,15 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     const timers = { swap: 0, hash: 0 };
 
     const links = [...wallLayer.querySelectorAll<HTMLElement>("a")];
-    const items: Item[] = kanji.map((_, i) => ({
-        i, link: links[i], x: 0, y: 0, size: 100, age: TODAY, soak: 0, wx: 0, wy: 0, toX: 0, toY: 0, sx: 0, sy: 0,
+    const newItem = (i: number, link: HTMLElement, repeat = false): Item => ({
+        i, link, repeat, x: 0, y: 0, size: 100, age: TODAY, soak: 0, wx: 0, wy: 0, toX: 0, toY: 0, sx: 0, sy: 0,
         toAge: TODAY, wait: 0, out: 0, landing: 0, from: { x: 0, y: 0, size: 0 },
-    }));
+    });
+    // The gallery in order, then the repeats of the current wall.
+    const items: Item[] = links.map((link, i) => newItem(i, link));
 
     const ink = createInk(canvas, COUNT, (loaded) => {
-        for (const i of loaded) links[i].toggleAttribute("data-plain", ink!.failed(i));
+        for (const o of items) if (loaded.includes(o.i)) o.link.toggleAttribute("data-plain", ink!.failed(o.i));
         syncInk();
         // Without its ink a kanji is plain text, which only has today's form.
         if (play && ink!.failed(current)) {
@@ -133,7 +150,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     function draw() {
         if (!ink || dead) return;
         const glyphs: Glyph[] = [];
-        for (const o of items) if (o.i !== current) glyphs.push({ ...o, opacity: onWall ? 1 : Math.min(1, o.soak * 2) });
+        for (const o of items) if (o !== items[current]) glyphs.push({ ...o, opacity: onWall ? 1 : Math.min(1, o.soak * 2) });
         const c = items[current];
         glyphs.push({ ...c, x: c.x + nudge * 0.5, soak: c.soak * (1 - Math.min(0.5, Math.abs(nudge) / 500)), opacity: 1 });
         const now = onWall ? wallAge : c.age;
@@ -154,17 +171,27 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
     function arrange() {
         cellW = clamp(W / 8.4, 98, 172);
-        cellH = cellW * 1.18;
-        wall = arrangeWall(kanji, sort, themes.map((t) => t.name), Math.ceil(W / cellW) + 2, Math.ceil(H / cellH) + 2);
+        cellH = cellW * (labels ? 1.18 : 1.06);
+        wall = arrangeWall(kanji, sort, themes.map((t) => t.name), Math.ceil(W / cellW) + 2, Math.ceil(H / cellH) + 2, labels);
         root.style.setProperty("--cell-w", `${cellW}px`);
         root.style.setProperty("--cell-h", `${cellH}px`);
+        for (const o of items.splice(COUNT)) o.link.remove();
         for (const o of items) {
             const p = place(wall.cells[o.i]);
             o.toX = p.x;
             o.toY = p.y;
         }
+        for (const { cell, item } of wall.repeats) {
+            const link = links[item].cloneNode(true) as HTMLElement;
+            link.tabIndex = -1;
+            link.ariaHidden = "true";
+            wallLayer.append(link);
+            const { x, y } = place(cell), o = newItem(item, link, true);
+            items.push(Object.assign(o, { toX: x, toY: y, wx: x, wy: y, age: wallAge }));
+            wire(o);
+        }
         headings.forEach((h) => h.el.remove());
-        headings = wall.groups.map((group) => {
+        headings = (labels ? wall.groups : []).map((group) => {
             const el = document.createElement("div");
             el.dataset.heading = "";
             tint(el, group);
@@ -190,6 +217,29 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             }),
         );
     }
+    /** The kanji itself, moved to where its repeat stands. */
+    function own(o: Item): Item {
+        if (!o.repeat) return o;
+        const it = items[o.i];
+        for (const key of ["x", "y", "size", "soak", "age", "wx", "wy", "toX", "toY", "sx", "sy"] as const) [it[key], o[key]] = [o[key], it[key]];
+        return it;
+    }
+
+    /** Lays the wall out anew around the kanji in the middle; each takes the short way to its new place. */
+    function rearrange() {
+        const still = own(middle());
+        arrange();
+        pan.x = still.sx - still.toX;
+        pan.y = still.sy - still.toY;
+        pan.vx = pan.vy = 0;
+        pan.flying = false;
+        for (const o of items) {
+            if (o.repeat) continue; // new: soaks in where it stands
+            o.wx = o.toX - nearest(o.sx - pan.x, o.toX, wall.cols * cellW);
+            o.wy = o.toY - nearest(o.sy - pan.y, o.toY, wall.rows * cellH);
+        }
+        wake();
+    }
     function tint(el: HTMLElement, group: WallGroup) {
         el.style.setProperty("--tc", sort === "theme" ? themes[group.id].color : "var(--ink)");
     }
@@ -205,11 +255,12 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         size = r.width * CELL_MARGIN;
         cx = r.left - bounds.left + r.width / 2;
         cy = r.top - bounds.top + r.height / 2;
-        const kept = started && onWall ? middle() : null;
+        const kept = started && onWall ? own(middle()) : null;
         arrange();
         for (const o of items) {
             o.wx = o.toX;
             o.wy = o.toY;
+            if (kept && o.repeat) o.soak = 1;
         }
         if (kept) centre(kept);
         // Setting the canvas size cleared it: draw before the browser paints.
@@ -221,6 +272,16 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     const wrapY = (y: number) => mod(y + pan.y + cellH, wall.rows * cellH) - cellH;
     const middle = () => items.reduce((a, b) => (fromMiddle(b.sx, b.sy) < fromMiddle(a.sx, a.sy) ? b : a));
     const fromMiddle = (x: number, y: number) => (x - W / 2) ** 2 + (y - (H - FOOT) / 2) ** 2;
+
+    /** The site header is tucked away here: going up the wall for a while brings it back, going down sends it off. */
+    function climb(dx: number, dy: number) {
+        if (dy > 2 * Math.abs(dx)) climbed += dy;
+        else if (Math.abs(dx) + Math.abs(dy) > 2) climbed = 0;
+        if (dy < -2) peekHeader(false);
+        if (climbed < CLIMB) return;
+        climbed = 0;
+        peekHeader(true);
+    }
 
     /** Glides to a place on the wall, by its nearest copy. */
     function flyTo(x: number, y: number) {
@@ -284,7 +345,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         if (!drag && nudge) nudge = ease(nudge, 0, 12, 0.4);
 
         if (onWall) {
-            const tile = cellW * 0.78;
+            const tile = cellW * 0.78, lift = labels ? 9 : 0;
             for (const o of items) {
                 o.wx = ease(o.wx, o.toX, 5.5, 0.3);
                 o.wy = ease(o.wy, o.toY, 5.5, 0.3);
@@ -294,7 +355,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
                 if (o.landing) busy = true;
                 const e = smooth(o.landing);
                 o.x = o.sx + (o.from.x - o.sx) * e;
-                o.y = o.sy - 9 + (o.from.y - o.sy + 9) * e;
+                o.y = o.sy - lift + (o.from.y - o.sy + lift) * e;
                 o.size = tile + (o.from.size - tile) * e;
                 o.link.style.transform = `translate(${o.sx - cellW / 2}px,${o.sy - cellH / 2}px)`;
                 // Without the small sheet, the full-size files of what is on screen do.
@@ -428,6 +489,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         for (const o of items) o.out = 0;
         if (wasOnWall) Object.assign(items[i], { landing: 1, wait: 0 });
         else Object.assign(items[i], { landing: 0, wait: 0, soak: 0, x: cx, y: cy, size });
+        peekHeader(false);
         syncView();
         syncInk();
         needAround();
@@ -440,7 +502,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     function openTile(i: number) {
         showOne(i);
         window.history.pushState({ fromWall: true }, "", address());
-        options.onEvent("gallery_tile_opened", kanji[i].char);
+        options.onEvent("gallery_tile_opened", { kanji: kanji[i].char });
     }
 
     function centre(o: Item) {
@@ -484,8 +546,6 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
     function syncView() {
         root.dataset.view = onWall ? "wall" : "one";
-        part("view-one").setAttribute("aria-pressed", String(!onWall));
-        part("view-wall").setAttribute("aria-pressed", String(onWall));
     }
 
     function setAge(age: Age) {
@@ -522,14 +582,10 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     on(part("view-wall"), "click", leaveOne);
     // The logo leads home: here, that is the wall.
     document.addEventListener("click", (e) => !onWall && (e.target as Element).closest?.('a[href="/"]') && showWall(), { signal });
-    on(part("view-one"), "click", () => {
-        if (!onWall) return;
-        openTile(middle().i);
-    });
     on(part("open"), "click", (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        options.onEvent("gallery_kanji_opened", kanji[current].char);
+        options.onEvent("gallery_kanji_opened", { kanji: kanji[current].char });
         options.onLink(hrefOf(kanji[current].char));
     });
     sortButtons.forEach((button) =>
@@ -538,22 +594,34 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             if (next === sort) return;
             sort = next;
             sortButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-            arrange();
-            // Each kanji takes the short way round to its new place.
-            for (const o of items) {
-                o.wx = o.toX - nearest(o.sx - pan.x, o.toX, wall.cols * cellW);
-                o.wy = o.toY - nearest(o.sy - pan.y, o.toY, wall.rows * cellH);
-            }
-            wake();
+            rearrange();
         }),
     );
+    on(labelSwitch, "click", () => {
+        labels = !labels;
+        try {
+            window.localStorage.setItem(LABELS_KEY, labels ? "on" : "off");
+        } catch {
+            // As above.
+        }
+        syncLabels();
+        rearrange();
+        options.onEvent("gallery_labels_changed", { labels: labels ? "on" : "off" });
+    });
+    function syncLabels() {
+        root.toggleAttribute("data-labels", labels);
+        labelSwitch.setAttribute("aria-checked", String(labels));
+    }
 
-    items.forEach((o, i) => {
+    function wire(o: Item) {
+        const { i } = o;
         on(o.link, "click", (e) => {
             // Ctrl- or middle-click still opens the kanji page in a new tab.
             if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            if (!moved || e.detail === 0) openTile(i);
+            if (moved && e.detail !== 0) return;
+            own(o);
+            openTile(i);
         });
         // A head start on the full-size ink, before the press turns into a click.
         on(o.link, "pointerdown", (e) => void (e.button || ink?.need(i)));
@@ -572,7 +640,8 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             wallLayer.scrollTop = wallLayer.scrollLeft = 0;
             flyTo(o.toX, o.toY);
         });
-    });
+    }
+    items.forEach(wire);
 
     // The timeline: press an age, or drag between them.
     const ageAt = (x: number) => {
@@ -599,7 +668,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         });
     }
     // A pointer press on the small controls leaves no focus ring for the next key press to show.
-    for (const el of [ages, jump, part("sort"), part("step")]) on(el, "mousedown", (e) => e.preventDefault());
+    for (const el of [ages, jump, labelSwitch, part("sort"), part("step")]) on(el, "mousedown", (e) => e.preventDefault());
 
     // Drag: pulls the wall, or turns to the next kanji.
     on(root, "pointerdown", (e) => {
@@ -626,6 +695,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             if (onWall) {
                 pan.x += dx;
                 pan.y += dy;
+                climb(dx, dy);
                 pan.vx = pan.vx * 0.6 + (dx / dt) * 0.4;
                 pan.vy = pan.vy * 0.6 + (dy / dt) * 0.4;
             } else nudge = e.clientX - drag.x;
@@ -665,6 +735,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
                 const sideways = e.shiftKey && !dx;
                 pan.x -= sideways ? dy : dx;
                 pan.y -= sideways ? 0 : dy;
+                if (!sideways) climb(-dx, -dy);
                 hover = -1;
                 wake();
                 return;
@@ -732,6 +803,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     // --------------------------------------------------------------- begin
 
     if (!ink) root.dataset.gl = "off";
+    syncLabels();
     measure();
     syncView();
     caption();
@@ -750,6 +822,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         clearTimeout(timers.swap);
         clearTimeout(timers.hash);
         headings.forEach((h) => h.el.remove());
+        items.splice(COUNT).forEach((o) => o.link.remove());
         jump.replaceChildren();
         ink?.destroy();
     };

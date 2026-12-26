@@ -1,0 +1,54 @@
+/* The header on the home page (useTuckedHeader): above the screen, with a handle left in view. */
+.tucked {
+  position: fixed;
+  inset: 0 0 auto;
+  transform: translateY(-100%);
+  transition: transform 420ms var(--ease-out);
+}
+.tucked[data-open] {
+  transform: none;
+}
+/* The site intro lands its mark on the header logo. The header leaves once it has. */
+:global(html[data-intro="play"]) .tucked,
+:global(html[data-intro="leave"]) .tucked,
+:global(html[data-intro="skip"]) .tucked {
+  transform: none;
+  transition: none;
+}
+.handle {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 28px;
+  translate: -50% 0;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.handle::before {
+  content: "";
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.38;
+  /* Stays visible when a kanji passes under it. */
+  box-shadow: 0 0 0 3px var(--bg);
+  transition:
+    opacity var(--dur-ui) var(--ease-out),
+    width var(--dur-ui) var(--ease-out);
+}
+.handle:hover::before,
+.handle:focus-visible::before {
+  width: 60px;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tucked,
+  .handle::before {
+    transition: none;
+  }
+}

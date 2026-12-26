@@ -10,7 +10,7 @@ Every page follows one small system with five rules: **colour = theme**, **line 
 
 ## Features
 
-- 🏛️ **A gallery for a front door.** The home page is an endless wall of 137 kanji that flows from oracle bone through bronze and seal script to today. Drag it anywhere, regroup it by theme, strokes or JLPT level, or turn it back to any age. Click a kanji to see it alone, then scroll, swipe or use the arrow keys for the next.
+- 🏛️ **A gallery for a front door.** The home page is an endless wall of 137 kanji that flows from oracle bone through bronze and seal script to today. Drag it anywhere or turn it back to any age. A Labels switch, off at first, adds names and groups by theme, strokes or JLPT level. The site menu waits behind a small handle at the top. Click a kanji to see it alone, then scroll, swipe or use the arrow keys for the next.
 - 📖 **A page per kanji, readings first.** One block per reading (on'yomi in compounds, kun'yomi on its own) with the words that use it, and irregular readings marked. The page also has:
   - the parts with their role (meaning or sound)
   - "How it was built": the parts assemble, then the sourced ancient forms

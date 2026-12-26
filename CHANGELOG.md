@@ -5,12 +5,16 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- The gallery’s About dialog now links to Harry’s website under the title. Without JavaScript, the same credit appears above the list of kanji.
 - The home page is now a gallery: an endless wall of 137 kanji that flows once from oracle bone through bronze and seal script to today (`components/Gallery/`, `lib/gallery/kanji.ts`). Drag it, regroup it by theme, strokes or JLPT level, or set it to any age.
   - A click opens one kanji on its own, playing its history; scroll, swipe, drag or arrow keys move on, and the timeline stops at any age or between two. `/#馬` links to a kanji, and Back returns to the wall.
   - Glyphs are drawn with WebGL from distance fields in `public/gallery` (`pnpm data:gallery`): two small sheets for the wall (about 815 KB), and full-size files loaded a few kanji at a time as they are opened. Without WebGL or the files, today's form shows as text; without JavaScript the page is a list of links; with reduced motion nothing flows or slides.
 - Links to the home page now show a picture when shared (`app/opengraph-image.png`).
 
+- A Labels switch at the bottom of the wall, off by default and remembered, shows the English names, the group headings and the ways to sort. While it is off a name shows only under the pointer, and the wall has no empty cells.
+
 ### Changed
+- On the home page the site header is tucked away behind a small handle (`components/Layout/useTuckedHeader.ts`). It comes down when the handle is clicked or pulled, the mouse reaches the top edge, a search starts with `/`, or the wall is scrolled up for a while, and leaves by itself.
 - The former home page (search, where you left off, ten themes, parts) moved to `/learn`, which 学 Learn in the header and the tab bar now opens. `/learn` no longer redirects to `/practice`.
 - The header search is on the home page too, and the site footer is not: the gallery fills the screen and its About note links the credits.
 

@@ -8,6 +8,8 @@ import { ANCIENT_CELL, ANCIENT_TILE, INK_BATCH, INK_COLS, inkFile, TODAY_CELL, T
 /** Bigger than this (CSS px), a glyph is read with a smooth cubic filter. */
 const LARGE = 190;
 const FLOATS = 8;
+/** Glyphs drawn at once, at most: the wall of a very large screen. */
+const MOST = 1024;
 
 const VERTEX = `#version 300 es
 layout(location=0) in vec2 corner;
@@ -109,8 +111,7 @@ export function createInk(canvas: HTMLCanvasElement, count: number, onChange: (i
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    // The gallery, plus the four small forms on the timeline.
-    const data = new Float32Array((count + 4) * FLOATS);
+    const data = new Float32Array(MOST * FLOATS);
     const instances = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
     gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
@@ -204,6 +205,7 @@ export function createInk(canvas: HTMLCanvasElement, count: number, onChange: (i
         draw(glyphs: Glyph[], width: number, height: number, dpr: number, ink: readonly [number, number, number]) {
             let n = 0;
             for (const g of glyphs) {
+                if (n === MOST) break;
                 const half = g.size / 2;
                 if (g.soak < 0.004 || g.x + half < 0 || g.y + half < 0 || g.x - half > width || g.y - half > height) continue;
                 const small = sheet === "ready" && (g.size <= LARGE || !sharp(g.i)) ? 1 : 0;

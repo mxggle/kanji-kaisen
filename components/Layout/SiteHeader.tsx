@@ -10,7 +10,9 @@ import { SkinToggle } from "@/components/Skin/SkinToggle";
 import { HEADER_PATH_ID } from "./HeaderPath";
 import { Logo } from "./Logo";
 import { PLACES, isAtlasPage, placeFor } from "./places";
+import styles from "./tucked-header.module.css";
 import { usePlaceMarker } from "./usePlaceMarker";
+import { useTuckedHeader } from "./useTuckedHeader";
 
 const ICON_BUTTON =
     "inline-flex size-10 flex-none items-center justify-center rounded-full border border-transparent text-ink-2 transition-[color,border-color,scale] duration-(--dur-ui) ease-(--ease-out) hover:border-line-2 hover:text-ink active:scale-[.94] active:duration-(--dur-micro) motion-reduce:transition-none [&_svg]:size-[18px]";
@@ -36,19 +38,24 @@ function useSlashToSearch() {
  * Desktop: logo, Learn · Browse · My list · Teach, search, 夜/墨, settings.
  * Phone: logo, the compact atlas path (on atlas pages), search, 夜/墨,
  * settings; the four places move to the <TabBar>. Not sticky: the page owns
- * the whole viewport below it.
+ * the whole viewport below it. On the home page it is tucked away behind a
+ * handle, so the gallery has the whole screen.
  */
 export function SiteHeader() {
     const pathname = usePathname();
     const place = placeFor(pathname);
     const atlas = isAtlasPage(pathname);
     const learn = pathname === "/learn"; // has its own, larger search
+    const home = pathname === "/";
+    const header = useRef<HTMLElement>(null);
+    const handle = useRef<HTMLButtonElement>(null);
+    const open = useTuckedHeader(header, handle, home);
     const nav = useRef<HTMLElement>(null);
     useSlashToSearch();
     usePlaceMarker(nav, place);
 
     return (
-        <header data-chrome className="relative z-30 border-b border-line bg-bg print:hidden">
+        <header ref={header} data-chrome data-tucked={home || undefined} data-open={open || undefined} className={cn("z-30 border-b border-line bg-bg print:hidden", home ? styles.tucked : "relative")}>
             <div className="flex h-14 items-center gap-2 px-4 lg:h-16 lg:gap-7 lg:px-8">
                 {/* Phones keep only the mark on atlas pages, to make room for the path. */}
                 <Logo wordmarkClassName={atlas ? "max-lg:hidden" : "max-[359px]:hidden"} />
@@ -96,6 +103,7 @@ export function SiteHeader() {
                     </Link>
                 </div>
             </div>
+            {home && <button ref={handle} type="button" aria-label="Menu" aria-expanded={open} className={styles.handle} />}
         </header>
     );
 }

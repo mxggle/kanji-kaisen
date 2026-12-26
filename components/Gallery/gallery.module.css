@@ -1,11 +1,11 @@
 /*
- * The home page gallery (Gallery.tsx, engine.ts). It fills the screen between
- * the header (57px, 65px from lg) and the phone tab bar (76px), and its own
+ * The home page gallery (Gallery.tsx, engine.ts). It fills the screen down to
+ * the phone tab bar (76px; the header is tucked away here), and its own
  * size, not the window's, decides the layout: hence the container units.
  */
 .gallery {
   position: relative;
-  height: calc(100dvh - 57px - 76px - env(safe-area-inset-bottom));
+  height: calc(100dvh - 76px - env(safe-area-inset-bottom));
   min-height: 430px;
   overflow: hidden;
   container: gallery / size;
@@ -15,7 +15,7 @@
 }
 @media (min-width: 1024px) {
   .gallery {
-    height: calc(100dvh - 65px);
+    height: 100dvh;
   }
 }
 
@@ -126,6 +126,18 @@
 .tile[data-plain] .tileGlyph {
   display: block;
 }
+/* Labels off: a name shows only under the pointer or the focus. */
+.name {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+.gallery:not([data-labels]) .tile:not(:focus-visible) .name {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .gallery:not([data-labels]) .tile:hover .name {
+    opacity: 1;
+  }
+}
 .wall [data-heading] {
   display: flex;
   flex-direction: column;
@@ -145,44 +157,36 @@
 
 /* ---------------------------------------------------------- the controls */
 
-.views {
+.back {
   position: absolute;
   z-index: 2;
-  top: 6px;
-  left: 50%;
+  top: 14px;
+  right: clamp(16px, 2.6cqw, 32px);
   display: flex;
-  gap: 22px;
-  translate: -50% 0;
-}
-.views button {
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
+  font-size: 14px;
 }
-.views button span {
-  padding-bottom: 3px;
-  border-bottom: 1px solid transparent;
+.back svg {
+  width: 18px;
+  height: 18px;
 }
-.views button[aria-pressed="true"] span {
-  border-color: var(--c);
+.gallery[data-view="wall"] .back {
+  display: none;
 }
 /* The wall fades out under the controls. */
-.views::before,
 .foot::before {
   content: "";
   position: absolute;
   z-index: -1;
+  inset: -56px 0 0;
   pointer-events: none;
+  background: linear-gradient(transparent, var(--bg) 60px);
   opacity: 0;
   transition: opacity 0.4s;
 }
-.views::before {
-  inset: -6px -100vw -30px;
-  background: linear-gradient(var(--bg) 55%, transparent);
-}
-.foot::before {
-  inset: -56px 0 0;
-  background: linear-gradient(transparent, var(--bg) 60px);
-}
-.gallery[data-view="wall"] :is(.views, .foot)::before {
+.gallery[data-view="wall"] .foot::before {
   opacity: 1;
 }
 
@@ -348,11 +352,60 @@
   display: none;
 }
 
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+.labels,
 .sort,
 .jump {
   display: none;
 }
-.gallery[data-view="wall"] .sort {
+.gallery[data-view="wall"] .labels {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.labels:hover {
+  color: var(--ink);
+}
+.track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+.track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition:
+    translate var(--dur-ui) var(--ease-out),
+    background-color var(--dur-ui) var(--ease-out);
+}
+.gallery[data-labels] .track {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.gallery[data-labels] .track::after {
+  translate: 18px 0;
+  background: var(--bg);
+}
+.gallery[data-labels][data-view="wall"] .sort {
   display: flex;
   gap: 14px;
   font-size: 14px;
@@ -374,7 +427,7 @@
   text-decoration-color: var(--c);
   text-underline-offset: 6px;
 }
-.gallery[data-view="wall"] .jump {
+.gallery[data-labels][data-view="wall"] .jump {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -399,19 +452,24 @@
 @container gallery (max-width: 860px) {
   .frame {
     --below: 190px;
-    --g: clamp(150px, min(100cqh - 206px - var(--below), 86cqw), 620px);
-    --mid: calc(64px + var(--g) / 2);
+    --g: clamp(150px, min(100cqh - 218px - var(--below), 86cqw), 620px);
+    --mid: calc(76px + var(--g) / 2);
   }
-  .views {
-    left: auto;
+  .back {
+    top: 18px;
     right: 16px;
-    gap: 18px;
-    translate: none;
+    min-height: 40px;
+    font-size: 0;
+    gap: 0;
+  }
+  .back svg {
+    width: 24px;
+    height: 24px;
   }
   .left {
-    top: 12px;
+    top: 26px;
     left: 16px;
-    width: calc(100% - 140px);
+    width: calc(100% - 80px);
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: 10px;
@@ -467,7 +525,16 @@
   .hint {
     display: none;
   }
-  .gallery[data-view="wall"] .jump {
+  /* The ways to sort get a line of their own, above the timeline. */
+  .start {
+    display: contents;
+  }
+  .gallery[data-labels][data-view="wall"] .sort {
+    grid-column: 1 / -1;
+    order: -2;
+    gap: 20px;
+  }
+  .gallery[data-labels][data-view="wall"] .jump {
     flex-wrap: nowrap;
     justify-content: flex-start;
     margin: 0 -16px 2px;
@@ -548,7 +615,7 @@
   }
 }
 @media print {
-  .views,
+  .back,
   .foot {
     display: none;
   }
