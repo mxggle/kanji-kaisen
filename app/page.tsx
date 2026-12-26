@@ -5,7 +5,8 @@ import { SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/" },
-    openGraph: { title: "Kanji Kaisen – kanji atlas", description: SITE_DESCRIPTION, url: "/", type: "website", siteName: "Kanji Kaisen" },
+    openGraph: { title: "Kanji Kaisen – kanji atlas", description: SITE_DESCRIPTION, url: "/", type: "website", siteName: "Kanji Kaisen" }, // image: opengraph-image.png
+    twitter: { card: "summary_large_image" },
 };
 
 export const dynamic = "force-static";
