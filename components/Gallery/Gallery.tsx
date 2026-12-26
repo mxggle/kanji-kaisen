@@ -49,10 +49,19 @@ export function Gallery({ data }: { data: GalleryData }) {
     );
 
     const first = data.kanji[0];
+    const credit = (
+        <>
+            Built by{" "}
+            <a href="https://www.harrysui.me/" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
+                Harry
+            </a>
+        </>
+    );
     return (
         <section ref={root} data-gallery data-view="wall" aria-label="Kanji gallery" className={s.gallery}>
             <noscript>
                 <style>{NO_SCRIPT}</style>
+                <p className="pt-6 text-center text-sm text-ink-2">{credit}</p>
             </noscript>
             <h1 className="sr-only">Kanji Kaisen, a free kanji atlas: how {data.kanji.length} kanji changed from oracle bone to today</h1>
             <div data-g="frame" className={s.frame}>
@@ -171,7 +180,10 @@ export function Gallery({ data }: { data: GalleryData }) {
 
             <dialog ref={about} aria-labelledby="gallery-about" className={s.about} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
                 <div>
-                    <h2 id="gallery-about">About this gallery</h2>
+                    <div>
+                        <h2 id="gallery-about">About this gallery</h2>
+                        <p className="mt-1">{credit}</p>
+                    </div>
                     <p>
                         These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
                     </p>
