@@ -115,10 +115,10 @@ framer-motion (already a dependency) is for what CSS can't do well: layout anima
 
 ## Site intro
 
-Plays once per browser session when the visit starts on `/` (`components/Motion/SiteIntro.tsx`, `MOTION_SCRIPT`). The logo frame draws, 解 is written stroke by stroke with the live glow, and the wordmark rises. Then the paper lifts and the mark flies into the header logo. It takes about 1.9s, and any key, click or scroll skips it. While it plays, `--intro-wait` (inline on `<html>`) is `1.5s`, and every `data-enter` delay adds it, so the first page's choreography starts as the paper lifts. The gallery waits too: its first kanji starts at oracle bone when `data-intro` leaves "play".
+Plays once per browser session when the visit starts on `/` (`components/Motion/SiteIntro.tsx`, `MOTION_SCRIPT`). The logo frame draws, 解 is written stroke by stroke with the live glow, and the wordmark rises. Then the paper lifts and the mark flies into the header logo. It takes about 1.9s, and any key, click or scroll skips it. While it plays, `--intro-wait` (inline on `<html>`) is `1.5s`, and every `data-enter` delay adds it, so the first page's choreography starts as the paper lifts. The gallery waits too: the wall starts at oracle bone when `data-intro` leaves "play".
 
 `--intro-wait` must not change while entrances are waiting on it: a shorter delay finishes them at once, under the paper. So it stays set through "leave" and "done", and is removed 2s after the end. A skip sets it to the time already elapsed, so the entrance plays from the moment of the skip.
 
 ## The gallery
 
-The home page (`components/Gallery/`) draws its glyphs on one canvas, outside the hooks above, but in the same language: a kanji **soaks in** from the middle of its strokes, and between two ages the ink swells, roughens and settles. `engine.ts` eases everything towards its target each frame and stops the loop when nothing moves. With reduced motion every value jumps to its target and kanji open at today's form.
+The home page (`components/Gallery/`) draws its glyphs on one canvas, outside the hooks above, but in the same language: a kanji **soaks in** from the middle of its strokes, and between two ages the ink swells, roughens and settles. `engine.ts` eases everything towards its target each frame and stops the loop when nothing moves. The wall plays through the ages once per visit. With reduced motion every value jumps to its target and nothing starts older than today's form.

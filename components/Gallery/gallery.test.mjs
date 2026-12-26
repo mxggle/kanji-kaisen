@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { GALLERY, INK_BATCH, INK_COLS, inkFile } from "../../lib/gallery/kanji.ts";
+import { GALLERY, INK_BATCH, INK_COLS, inkFile, wallFile } from "../../lib/gallery/kanji.ts";
 import { arrangeWall, cleanRef, mod, nearest } from "./layout.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -30,6 +30,7 @@ test("every origin shown has a source", () => {
 
 test("every ink file is there, and a batch never spans two texture rows", () => {
     assert.equal(INK_COLS % INK_BATCH, 0);
+    for (const kind of ["ancient", "today"]) assert.ok(fs.existsSync(new URL(`public${wallFile(kind)}`, root)), wallFile(kind));
     for (let b = 0; b < Math.ceil(GALLERY.length / INK_BATCH); b++) {
         for (const kind of ["ancient", "today"]) assert.ok(fs.existsSync(new URL(`public${inkFile(kind, b)}`, root)), inkFile(kind, b));
     }

@@ -4,6 +4,7 @@
 //
 //   ancient-NN.webp  oracle, bronze and seal forms in R, G and B (from public/ancient)
 //   today-NN.webp    the print form (Shippori Mincho B1 600, from Google Fonts)
+//   wall-*.webp      the same two for every kanji at once, small, for the wall
 //
 // Usage: pnpm data:gallery. It runs in Chromium and needs Playwright, which is
 // not a dependency of the site: `npm i -g playwright` or set NODE_PATH.
@@ -12,7 +13,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { ANCIENT_CELL, GALLERY, INK_BATCH, TODAY_CELL, inkFile } from "../lib/gallery/kanji.ts";
+import { ANCIENT_CELL, ANCIENT_TILE, GALLERY, INK_BATCH, INK_COLS, TODAY_CELL, TODAY_TILE, inkFile, wallFile } from "../lib/gallery/kanji.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
@@ -77,11 +78,14 @@ function setup() {
         return g;
     }
     // Packed with tanh: most of the 8 bits go to the glyph's edge. The shader undoes it.
-    window.field = (ctx, n, cell) => {
+    window.fields = (ctx, n, sizes) => {
         const px = ctx.getImageData(0, 0, n, n).data;
         const inside = new Uint8Array(n * n);
         for (let i = 0; i < inside.length; i++) inside[i] = px[i * 4 + 3] > 127 ? 1 : 0;
         const a = distance(inside, n), b = distance(inside.map((x) => 1 - x), n);
+        return sizes.map((cell, small) => pack(a, b, n, cell, small ? 3 : 1));
+    };
+    function pack(a, b, n, cell, coarse) {
         const out = new Uint8Array(cell * cell), k = n / cell;
         for (let y = 0; y < cell; y++) {
             for (let x = 0; x < cell; x++) {
@@ -96,12 +100,12 @@ function setup() {
                     }
                 }
                 // Far from the edge only the flow between forms reads the value: coarser steps there halve the files.
-                const v = (0.5 * sum) / w * 255, far = Math.abs(v), step = far > 100 ? 8 : far > 70 ? 4 : far > 45 ? 2 : 1;
+                const v = (0.5 * sum) / w * 255, far = Math.abs(v), step = Math.max(coarse, far > 100 ? 8 : far > 70 ? 4 : far > 45 ? 2 : 1) * (coarse > 1 && far > 45 ? 2 : 1);
                 out[y * cell + x] = Math.round(127.5 + Math.sign(v) * Math.min(127.5, Math.round(far / step) * step));
             }
         }
         return out;
-    };
+    }
     // An ancient glyph, trimmed to its ink and centred: the long side fills 500 of 640 px.
     window.drawAncient = async (ctx, src) => {
         const im = new Image();
@@ -136,15 +140,15 @@ function setup() {
         const m = ctx.measureText("永");
         ctx.fillText(char, n / 2, n / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     };
-    window.sheet = async (cells, cell, channels) => {
-        const cv = new OffscreenCanvas(cell * cells.length, cell), x = cv.getContext("2d");
+    window.sheet = async (cells, cell, channels, cols = cells.length) => {
+        const cv = new OffscreenCanvas(cell * cols, cell * Math.ceil(cells.length / cols)), x = cv.getContext("2d");
         cells.forEach((planes, c) => {
             const im = x.createImageData(cell, cell);
             for (let i = 0; i < cell * cell; i++) {
                 for (let k = 0; k < 3; k++) im.data[i * 4 + k] = planes[channels === 1 ? 0 : k][i];
                 im.data[i * 4 + 3] = 255;
             }
-            x.putImageData(im, c * cell, 0);
+            x.putImageData(im, (c % cols) * cell, Math.floor(c / cols) * cell);
         });
         // Quality 1 is lossless in Chromium.
         const bytes = new Uint8Array(await (await cv.convertToBlob({ type: "image/webp", quality: 1 })).arrayBuffer());
@@ -160,41 +164,56 @@ const outDir = path.dirname(path.join(root, "public", inkFile("today", 0)));
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 
-async function worker() {
+/** Small fields by gallery index: { ancient: [3 planes], today: [1 plane] }. */
+const tiles = [];
+
+async function worker(n) {
     const page = await browser.newPage();
     await page.setContent('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600&display=block">', { waitUntil: "load" });
     await page.evaluate(setup);
     for (let b = batches.shift(); b !== undefined; b = batches.shift()) {
         const items = glyphs.slice(b * INK_BATCH, (b + 1) * INK_BATCH);
         const files = await page.evaluate(
-            async ({ items, A, T, batch }) => {
+            async ({ items, A, T, a: at, t: tt, batch }) => {
                 const faces = await document.fonts.load('600 100px "Shippori Mincho B1"', items.map((g) => g.char).join("") + "永");
                 if (!faces.length) throw new Error("Shippori Mincho B1 did not load");
                 const canvas = (n) => Object.assign(document.createElement("canvas"), { width: n, height: n }).getContext("2d", { willReadFrequently: true });
-                const a = canvas(640), t = canvas(1280), ancient = [], today = [];
+                const a = canvas(640), t = canvas(1280), ancient = [], today = [], tiles = [];
                 for (const g of items) {
-                    const planes = [];
+                    const planes = [], small = [];
                     for (const src of g.ancient) {
                         await window.drawAncient(a, src);
-                        planes.push(window.field(a, 640, A));
+                        const [full, tile] = window.fields(a, 640, [A, at]);
+                        planes.push(full);
+                        small.push([...tile]);
                     }
                     ancient.push(planes);
                     window.drawToday(t, g.char);
-                    today.push([window.field(t, 1280, T)]);
+                    const [full, tile] = window.fields(t, 1280, [T, tt]);
+                    today.push([full]);
+                    tiles.push({ ancient: small, today: [[...tile]] });
                 }
                 // The last file is padded to full width, so every file has the same size.
                 while (ancient.length < batch) {
                     ancient.push([0, 1, 2].map(() => new Uint8Array(A * A)));
                     today.push([new Uint8Array(T * T)]);
                 }
-                return { ancient: await window.sheet(ancient, A, 3), today: await window.sheet(today, T, 1) };
+                return { tiles, ancient: await window.sheet(ancient, A, 3), today: await window.sheet(today, T, 1) };
             },
-            { items, A: ANCIENT_CELL, T: TODAY_CELL, batch: INK_BATCH },
+            { items, A: ANCIENT_CELL, T: TODAY_CELL, a: ANCIENT_TILE, t: TODAY_TILE, batch: INK_BATCH },
         );
         for (const kind of ["ancient", "today"]) fs.writeFileSync(path.join(root, "public", inkFile(kind, b)), Buffer.from(files[kind], "base64"));
+        files.tiles.forEach((tile, i) => (tiles[b * INK_BATCH + i] = tile));
+    }
+    if (n) return;
+    // The first worker stays to compose the wall sheets once every tile is in.
+    while (Object.keys(tiles).length < glyphs.length) await new Promise((r) => setTimeout(r, 50));
+    for (const [kind, cell, channels] of [["ancient", ANCIENT_TILE, 3], ["today", TODAY_TILE, 1]]) {
+        const sheet = await page.evaluate(({ cells, cell, channels, cols }) => window.sheet(cells, cell, channels, cols), { cells: tiles.map((t) => t[kind]), cell, channels, cols: INK_COLS });
+        fs.writeFileSync(path.join(root, "public", wallFile(kind)), Buffer.from(sheet, "base64"));
     }
 }
-await Promise.all([1, 2, 3, 4].map(worker));
+await Promise.all([0, 1, 2, 3].map(worker));
 await browser.close();
 
 const sizes = fs.readdirSync(outDir).map((f) => fs.statSync(path.join(outDir, f)).size);

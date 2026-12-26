@@ -11,19 +11,19 @@ import { startGallery } from "./engine";
 import type { GalleryData } from "./types";
 import s from "./gallery.module.css";
 
-/** Without JS there is no canvas: the first kanji stands as text and the wall is a plain list of links. */
+/** Without JS there is no canvas: the wall is a plain list of links. */
 const NO_SCRIPT = `
 [data-gallery]{height:auto!important;container-type:inline-size!important}
-[data-gallery] [data-g="frame"]{--g:min(50vw,420px)!important;--mid:300px!important;position:relative!important}
-[data-gallery] [data-g="canvas"],[data-gallery] [data-chromeless]{display:none!important}
-[data-gallery] [data-g="wall"]{position:static!important;visibility:visible!important;opacity:1!important;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;padding:560px 20px 40px}
+[data-gallery] [data-g="frame"]{position:relative!important}
+[data-gallery] :is([data-g="canvas"],[data-g="slot"],[data-g="left"],[data-g="right"]),[data-gallery] [data-chromeless]{display:none!important}
+[data-gallery] [data-g="wall"]{position:static!important;visibility:visible!important;opacity:1!important;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;padding:40px 20px}
 [data-gallery] [data-g="wall"] a{position:static!important;width:88px!important;height:auto!important}
 [data-gallery] [data-g="wall"] a>span:first-child{display:block!important}`;
 
 /**
- * The home page: 137 kanji shown one at a time, flowing from oracle bone to
- * today, or all together on an endless wall. Fills the screen under the
- * header, above the phone tab bar.
+ * The home page: 137 kanji on an endless wall, flowing from oracle bone to
+ * today, each of which opens on its own. Fills the screen under the header,
+ * above the phone tab bar.
  *
  * React renders this once; engine.ts moves everything after that, finding its
  * parts by data-g. Keep state out of here, or a re-render would undo its work.
@@ -38,14 +38,14 @@ export function Gallery({ data }: { data: GalleryData }) {
             startGallery(root.current!, data, {
                 onLink: (href) => startTransition(() => router.push(href)),
                 onPrefetch: (href) => router.prefetch(href),
-                onEvent: (name, kanji) => trackEvent(name, kanji ? { kanji } : undefined),
+                onEvent: (name, kanji) => trackEvent(name, { kanji }),
             }),
         [data, router],
     );
 
     const first = data.kanji[0];
     return (
-        <section ref={root} data-gallery data-view="one" aria-label="Kanji gallery" className={s.gallery}>
+        <section ref={root} data-gallery data-view="wall" aria-label="Kanji gallery" className={s.gallery}>
             <noscript>
                 <style>{NO_SCRIPT}</style>
             </noscript>
@@ -73,11 +73,11 @@ export function Gallery({ data }: { data: GalleryData }) {
                 </div>
 
                 <div data-chromeless role="group" aria-label="View" className={s.views}>
-                    <button type="button" data-g="view-one" aria-pressed="true">
-                        <span>One</span>
-                    </button>
-                    <button type="button" data-g="view-wall" aria-pressed="false">
+                    <button type="button" data-g="view-wall" aria-pressed="true">
                         <span>Wall</span>
+                    </button>
+                    <button type="button" data-g="view-one" aria-pressed="false">
+                        <span>One</span>
                     </button>
                 </div>
 
@@ -152,7 +152,10 @@ export function Gallery({ data }: { data: GalleryData }) {
                             </div>
                         </div>
                         <div className={s.end}>
-                            <span className={s.hint}>Scroll or use the arrow keys</span>
+                            <span className={s.hint}>
+                                <span>Drag to look around, click a kanji to open it</span>
+                                <span>Scroll or use the arrow keys</span>
+                            </span>
                             <button type="button" onClick={() => about.current?.showModal()}>
                                 About
                             </button>

@@ -83,7 +83,7 @@
     opacity 0.35s,
     visibility 0s 0.35s;
 }
-.gallery[data-view="wall"] .wall {
+.gallery[data-ready][data-view="wall"] .wall {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.5s 0.25s;
@@ -340,9 +340,12 @@
 .hint {
   transition: opacity 0.4s;
 }
-.gallery[data-used] .hint,
-.gallery[data-view="wall"] .hint {
+.gallery[data-used] .hint {
   opacity: 0;
+}
+.gallery[data-view="wall"] .hint span:last-child,
+.gallery[data-view="one"] .hint span:first-child {
+  display: none;
 }
 
 .sort,

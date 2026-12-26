@@ -151,14 +151,18 @@ export const GALLERY: readonly GalleryRow[] = [
     ["丙", "third", ""],
 ];
 
-/** Kanji per ink file. The first screen loads one file of each kind. */
+/** Kanji per full-size ink file: the file of a kanji loads when it is opened on its own. */
 export const INK_BATCH = 6;
 /** Kanji per row of the GPU texture the files are copied into. */
 export const INK_COLS = 12;
 /** Side of one glyph cell in px: ancient forms, and today's (denser, so finer). */
 export const ANCIENT_CELL = 208;
 export const TODAY_CELL = 320;
+/** The same for the wall, whose one small sheet of each kind holds every kanji. */
+export const ANCIENT_TILE = 72;
+export const TODAY_TILE = 96;
 /** Served with a one-year cache (next.config.ts): change it whenever the files change. */
 export const INK_VERSION = "v1";
 
+export const wallFile = (kind: "ancient" | "today") => `/gallery/${INK_VERSION}/wall-${kind}.webp`;
 export const inkFile = (kind: "ancient" | "today", batch: number) => `/gallery/${INK_VERSION}/${kind}-${String(batch).padStart(2, "0")}.webp`;

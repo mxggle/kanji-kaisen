@@ -20,6 +20,8 @@ const CELL_MARGIN = 1.2;
 /** Seconds each age rests, and takes to flow into the next. */
 const HOLD = 0.62;
 const FLOW = 0.85;
+/** The wall flows from oracle bone to today once per visit. */
+let toldOnWall = false;
 /** The wall's focal point sits above the footer. */
 const FOOT = 60;
 
@@ -47,7 +49,7 @@ interface Item extends Omit<Glyph, "opacity"> {
 export interface GalleryOptions {
     onLink(href: string): void;
     onPrefetch(href: string): void;
-    onEvent(name: "gallery_wall_opened" | "gallery_kanji_opened", kanji?: string): void;
+    onEvent(name: "gallery_tile_opened" | "gallery_kanji_opened", kanji: string): void;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -76,7 +78,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     // The big glyph's square, measured from the layout (gallery.module.css sizes it).
     let size = 0, cx = 0, cy = 0;
     let current = 0;
-    let onWall = false;
+    let onWall = true;
     let sort: WallSort = "theme";
     let wall: Wall = { cols: 1, rows: 1, groups: [], cells: [] };
     let cellW = 1, cellH = 1;
@@ -84,7 +86,6 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     let wallAge: Age = TODAY;
     let hover = -1;
     let play: { at: number } | null = null;
-    let begun = false;
     const pan = { x: 0, y: 0, toX: 0, toY: 0, vx: 0, vy: 0, held: false, flying: false };
     let nudge = 0; // how far a drag has pulled the big glyph
     let drag: { id: number; x: number; y: number; lastX: number; lastY: number; at: number } | null = null;
@@ -92,6 +93,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     let scrub: { x: number; free: boolean } | null = null;
     let raf = 0, last = 0;
     let dead = false;
+    let started = false;
     const timers = { swap: 0, hash: 0 };
 
     const links = [...wallLayer.querySelectorAll<HTMLElement>("a")];
@@ -203,11 +205,13 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         size = r.width * CELL_MARGIN;
         cx = r.left - bounds.left + r.width / 2;
         cy = r.top - bounds.top + r.height / 2;
+        const kept = started && onWall ? middle() : null;
         arrange();
         for (const o of items) {
             o.wx = o.toX;
             o.wy = o.toY;
         }
+        if (kept) centre(kept);
         // Setting the canvas size cleared it: draw before the browser paints.
         draw();
         wake();
@@ -215,6 +219,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
     const wrapX = (x: number) => mod(x + pan.x + cellW, wall.cols * cellW) - cellW;
     const wrapY = (y: number) => mod(y + pan.y + cellH, wall.rows * cellH) - cellH;
+    const middle = () => items.reduce((a, b) => (fromMiddle(b.sx, b.sy) < fromMiddle(a.sx, a.sy) ? b : a));
     const fromMiddle = (x: number, y: number) => (x - W / 2) ** 2 + (y - (H - FOOT) / 2) ** 2;
 
     /** Glides to a place on the wall, by its nearest copy. */
@@ -235,6 +240,8 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     }
 
     function frame(now: number) {
+        raf = 0;
+        if (!started) return; // the site intro still covers the page
         const dt = clamp((now - last) / 1000, 0, 0.05);
         last = now;
         const still = calm();
@@ -254,8 +261,10 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             if (t >= 0) {
                 const step = Math.floor(t / (HOLD + FLOW));
                 const age = Math.min(TODAY, step + smooth(clamp((t - step * (HOLD + FLOW) - HOLD) / FLOW, 0, 1)));
-                c.age = c.toAge = age;
+                if (onWall) wallAge = age;
+                else c.age = c.toAge = age;
                 if (age >= TODAY) play = null;
+                toldOnWall ||= onWall;
                 captionAge(age);
             }
         }
@@ -276,17 +285,11 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
         if (onWall) {
             const tile = cellW * 0.78;
-            let middle = c, best = Infinity;
             for (const o of items) {
                 o.wx = ease(o.wx, o.toX, 5.5, 0.3);
                 o.wy = ease(o.wy, o.toY, 5.5, 0.3);
                 o.sx = wrapX(o.wx);
                 o.sy = wrapY(o.wy);
-                const far = fromMiddle(o.sx, o.sy);
-                if (far < best) {
-                    best = far;
-                    middle = o;
-                }
                 o.landing = still ? 0 : Math.max(0, o.landing - dt * 1.5);
                 if (o.landing) busy = true;
                 const e = smooth(o.landing);
@@ -294,10 +297,10 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
                 o.y = o.sy - 9 + (o.from.y - o.sy + 9) * e;
                 o.size = tile + (o.from.size - tile) * e;
                 o.link.style.transform = `translate(${o.sx - cellW / 2}px,${o.sy - cellH / 2}px)`;
-                // Only what is on screen, and one cell around it, is downloaded.
-                if (o.sx < W + cellW && o.sy < H + cellH) ink?.need(o.i);
+                // Without the small sheet, the full-size files of what is on screen do.
+                if (ink?.sheetFailed() && o.sx < W + cellW && o.sy < H + cellH) ink.need(o.i);
                 if (!ink?.ready(o.i)) continue;
-                if (o.wait > 0) {
+                if (o.wait > 0 && !still) {
                     o.wait -= dt;
                     busy = true;
                 } else o.soak = ease(o.soak, 1, 5, 0.004);
@@ -306,7 +309,8 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
                 o.age = ease(o.age, age, scrub?.free && o.i !== hover ? 16 : 4.2, 0.004);
             }
             for (const h of headings) h.el.style.transform = `translate(${wrapX(h.x) - cellW / 2}px,${wrapY(h.y) - cellH / 2}px)`;
-            wall.groups.forEach((g, j) => jump.children[j].setAttribute("aria-current", String(g.items.includes(middle.i))));
+            const at = middle().i;
+            wall.groups.forEach((g, j) => jump.children[j].setAttribute("aria-current", String(g.items.includes(at))));
         } else {
             for (const o of items) {
                 if (o === c) {
@@ -315,7 +319,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
                     o.y = ease(o.y, cy, speed, 0.3);
                     o.size = ease(o.size, size, speed, 0.3);
                     if (!ink?.ready(current)) continue;
-                    if (o.wait > 0) {
+                    if (o.wait > 0 && !still) {
                         o.wait -= dt;
                         busy = true;
                     } else o.soak = ease(o.soak, 1, 3.6, 0.004);
@@ -357,7 +361,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         root.style.setProperty("--tc", themes[k.theme].color);
         shown = "";
         captionAge(play ? 0 : items[current].toAge);
-        options.onPrefetch(hrefOf(k.char));
+        if (!onWall) options.onPrefetch(hrefOf(k.char));
     }
     function swapCaption() {
         clearTimeout(timers.swap);
@@ -369,39 +373,38 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         }, 170);
     }
 
-    /** The address follows along (/#山, /#wall), so Back and shared links return here. */
-    function saveHash() {
+    /**
+     * The wall is the bare address and a kanji adds its own (/#山). Opened from
+     * the wall it is a step in the history, so Back leads to the wall; moving
+     * on from there only renames that step.
+     */
+    const address = () => `${window.location.pathname}${window.location.search}${onWall ? "" : `#${encodeURIComponent(kanji[current].char)}`}`;
+    const fromWall = () => !!(window.history.state as { fromWall?: boolean } | null)?.fromWall;
+    function renameStep() {
         clearTimeout(timers.hash);
-        timers.hash = window.setTimeout(() => {
-            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${onWall ? "wall" : encodeURIComponent(kanji[current].char)}`);
-        }, 250);
+        timers.hash = window.setTimeout(() => window.history.replaceState({ fromWall: fromWall() }, "", address()), 250);
     }
 
     // -------------------------------------------------------- moving about
 
-    /** Plays the current kanji from oracle bone to today. */
+    /** Plays the current kanji, or the whole wall, from oracle bone to today. */
     function playAges(delay: number) {
         const c = items[current];
-        if (calm() || !ink || ink.failed(current)) {
-            play = null;
-            c.age = c.toAge = TODAY;
-        } else {
-            c.age = c.toAge = 0;
-            play = { at: performance.now() + delay };
-        }
+        const age = calm() || !ink || ink.failed(current) ? TODAY : 0;
+        play = age === TODAY ? null : { at: performance.now() + delay };
+        if (onWall) wallAge = age;
+        else c.age = c.toAge = age;
         wake();
     }
 
     function needAround() {
         ink?.need(current);
-        if (!begun) return;
         ink?.need(mod(current + 3, COUNT));
         ink?.need(mod(current - 1, COUNT));
     }
 
     function step(d: number) {
         if (onWall) return;
-        begun = true;
         const leaving = items[current];
         leaving.out = d;
         leaving.x += nudge * 0.5;
@@ -413,17 +416,16 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         needAround();
         playAges(520);
         swapCaption();
-        saveHash();
+        renameStep();
     }
 
-    function showOne(i: number) {
-        const wasOnWall = onWall;
-        begun = true;
+    /** Opens one kanji: its tile grows, or with `fresh` (a link straight to it) it soaks in. */
+    function showOne(i: number, fresh = false) {
+        const wasOnWall = onWall && !fresh;
         current = i;
         hover = -1;
         onWall = false;
         for (const o of items) o.out = 0;
-        // From the wall the tile itself grows; a link straight to a kanji soaks in.
         if (wasOnWall) Object.assign(items[i], { landing: 1, wait: 0 });
         else Object.assign(items[i], { landing: 0, wait: 0, soak: 0, x: cx, y: cy, size });
         syncView();
@@ -433,33 +435,51 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         clearTimeout(timers.swap);
         sides.forEach((s) => s.toggleAttribute("data-swap", false));
         caption();
-        saveHash();
+    }
+    /** A person opened it (not the address). */
+    function openTile(i: number) {
+        showOne(i);
+        window.history.pushState({ fromWall: true }, "", address());
+        options.onEvent("gallery_tile_opened", kanji[i].char);
     }
 
-    function showWall() {
+    function centre(o: Item) {
+        pan.x = W / 2 - o.toX;
+        pan.y = (H - FOOT) / 2 - o.toY;
+    }
+
+    function showWall(fresh = false) {
         play = null;
         wallAge = TODAY;
         onWall = true;
-        begun = true;
+        hover = -1;
+        clearTimeout(timers.hash);
         const c = items[current];
-        pan.x = W / 2 - c.toX;
-        pan.y = (H - FOOT) / 2 - c.toY;
+        // The wall stays where it was left, unless the kanji has moved out of sight.
+        const x = wrapX(c.toX), y = wrapY(c.toY);
+        if (fresh || x < cellW / 2 || y < cellH || x > W - cellW / 2 || y > H - FOOT - cellH) centre(c);
         pan.vx = pan.vy = 0;
         pan.flying = false;
         for (const o of items) {
             o.wx = o.toX;
             o.wy = o.toY;
-            if (o === c) continue;
+            if (o === c && !fresh) continue;
             o.soak = 0;
-            o.age = TODAY;
             o.wait = 0.12 + Math.sqrt(fromMiddle(wrapX(o.wx), wrapY(o.wy))) / 2400;
         }
-        c.landing = 1;
-        c.from = { x: c.x, y: c.y, size: c.size };
+        if (!fresh) Object.assign(c, { landing: 1, from: { x: c.x, y: c.y, size: c.size } });
+        if (fresh && !toldOnWall) playAges(900);
+        for (const o of items) if (o !== c || fresh) o.age = wallAge;
         syncView();
-        captionAge(TODAY);
-        saveHash();
+        captionAge(wallAge);
         wake();
+    }
+    function leaveOne() {
+        if (onWall) return;
+        const back = fromWall();
+        showWall();
+        if (back) window.history.back();
+        else window.history.replaceState(null, "", address());
     }
 
     function syncView() {
@@ -479,21 +499,17 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         wake();
     }
 
-    function route(): boolean {
+    function route(fresh = false) {
         let target = "";
         try {
             target = decodeURIComponent(window.location.hash.slice(1));
         } catch {
             // A broken escape in the address: stay where we are.
         }
-        if (target === "wall") {
-            if (!onWall) showWall();
-            return true;
-        }
         const i = kanji.findIndex((k) => k.char === target);
-        if (i < 0) return false;
-        if (i !== current || onWall) showOne(i);
-        return i !== 0;
+        if (i < 0) {
+            if (fresh || !onWall) showWall(fresh);
+        } else if (fresh || onWall || i !== current) showOne(i, fresh);
     }
 
     // ------------------------------------------------------------ controls
@@ -503,14 +519,12 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
     on(part("prev"), "click", () => step(-1));
     on(part("next"), "click", () => step(1));
-    on(part("view-wall"), "click", () => {
-        if (onWall) return;
-        showWall();
-        options.onEvent("gallery_wall_opened");
-    });
+    on(part("view-wall"), "click", leaveOne);
+    // The logo leads home: here, that is the wall.
+    document.addEventListener("click", (e) => !onWall && (e.target as Element).closest?.('a[href="/"]') && showWall(), { signal });
     on(part("view-one"), "click", () => {
         if (!onWall) return;
-        showOne(items.reduce((a, b) => (fromMiddle(b.sx, b.sy) < fromMiddle(a.sx, a.sy) ? b : a)).i);
+        openTile(middle().i);
     });
     on(part("open"), "click", (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -539,8 +553,10 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             // Ctrl- or middle-click still opens the kanji page in a new tab.
             if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            if (!moved || e.detail === 0) showOne(i);
+            if (!moved || e.detail === 0) openTile(i);
         });
+        // A head start on the full-size ink, before the press turns into a click.
+        on(o.link, "pointerdown", (e) => void (e.button || ink?.need(i)));
         on(o.link, "pointerenter", (e) => {
             if (e.pointerType !== "mouse" || drag) return;
             hover = i;
@@ -603,6 +619,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             if (!drag || e.pointerId !== drag.id) return;
             if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
             moved = true;
+            root.toggleAttribute("data-used", true);
             hover = -1;
             const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY, dt = Math.max(0.008, (e.timeStamp - drag.at) / 1000);
             Object.assign(drag, { lastX: e.clientX, lastY: e.clientY, at: e.timeStamp });
@@ -678,7 +695,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         (e) => {
             if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || dialogOpen()) return;
             if ((e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable='true'], [role='listbox']")) return;
-            if (e.key === "Escape" && !onWall) return showWall();
+            if (e.key === "Escape") return leaveOne();
             if (e.key >= "1" && e.key <= "4" && e.key.length === 1) return setAge(Number(e.key) - 1);
             const arrow = ARROWS[e.key];
             if (!arrow) return;
@@ -694,34 +711,31 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         { signal },
     );
 
-    window.addEventListener("hashchange", route, { signal });
+    window.addEventListener("hashchange", () => started && route(), { signal });
     window.addEventListener("online", () => ink?.retry(), { signal });
     canvas.addEventListener("webglcontextlost", () => (root.dataset.ink = "off"), { signal });
     const resized = new ResizeObserver(() => measure());
-    // The skin changes the ink; the site intro holds the first kanji back until its paper lifts.
+    // The skin changes the ink; the site intro holds the wall back until its paper lifts.
     const intro = () => html.dataset.intro === "play";
     const watched = new MutationObserver(() => {
         readSkin();
         if (!intro()) begin();
     });
 
-    let started = false;
     function begin() {
         if (started) return;
         started = true;
-        if (!route()) playAges(500);
+        root.dataset.ready = "";
+        route(true);
     }
 
     // --------------------------------------------------------------- begin
 
-    root.dataset.ready = "";
     if (!ink) root.dataset.gl = "off";
     measure();
-    Object.assign(items[0], { x: cx, y: cy, size, age: 0 });
     syncView();
     caption();
     syncInk();
-    needAround();
     resized.observe(root);
     watched.observe(html, { attributeFilter: ["data-skin", "data-intro"] });
     readSkin();
