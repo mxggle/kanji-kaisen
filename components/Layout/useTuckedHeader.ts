@@ -22,6 +22,8 @@ export function useTuckedHeader(header: RefObject<HTMLElement | null>, handle: R
         if (!tucked || !el || !grip) return;
         const abort = new AbortController();
         const { signal } = abort;
+        // Touch screens can report a mouse resting at 0,0 that isn't there.
+        const canHover = window.matchMedia("(hover: hover)").matches;
         let isOpen = false, hovering = false, timer = 0;
         let pull: { y: number; done: boolean } | null = null;
 
@@ -44,8 +46,9 @@ export function useTuckedHeader(header: RefObject<HTMLElement | null>, handle: R
 
         window.addEventListener(HEADER_EVENT, (e) => ((e as CustomEvent<boolean>).detail ? show() : hovering || typing() || set(false)), { signal });
         window.addEventListener("pointermove", (e) => e.pointerType === "mouse" && !e.buttons && e.clientY <= 4 && !isOpen && show(), { signal, passive: true });
-        el.addEventListener("pointerenter", (e) => (hovering = e.pointerType === "mouse"), { signal });
-        el.addEventListener("pointerleave", () => {
+        el.addEventListener("pointerenter", (e) => (hovering = e.pointerType === "mouse" && canHover), { signal });
+        el.addEventListener("pointerleave", (e) => {
+            if (e.pointerType !== "mouse") return; // a finger lifting is not leaving
             hovering = false;
             if (isOpen) leaveIn(AFTER_MOUSE);
         }, { signal });
