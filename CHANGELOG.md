@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Chinese gallery labels now count characters in both theme and stroke groups. Japanese labels still count kanji.
 - The gallery and Chinese detail pages now name the character catalogued for each historical image. This corrects 16 captions and alternative texts across seven characters. Mobile visitors can open the individual sources directly from the gallery.
 - Switching Chinese scripts without JavaScript keeps the current search or practice character. The writing-system menu shows regional Chinese fonts on Japanese pages as well.
 - Each Chinese card now cites its Mandarin reading and English gloss sources. The data check verifies each form separately and distinguishes the selected sense from other readings.

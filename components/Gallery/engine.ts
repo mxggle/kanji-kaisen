@@ -6,7 +6,7 @@ import { entryPath, home } from "@/lib/hanzi";
 import { peekHeader } from "@/components/Layout/useTuckedHeader";
 import { prefersReducedMotion } from "@/components/Motion/tokens";
 import { createInk, type Glyph } from "./ink";
-import { arrangeWall, mod, nearest, type Wall, type WallGroup } from "./layout";
+import { arrangeWall, groupCount, mod, nearest, type Wall, type WallGroup } from "./layout";
 import type { Age, GalleryData, WallSort } from "./types";
 
 const TODAY: Age = 3;
@@ -203,7 +203,7 @@ export function startGallery(root: HTMLElement, { kanji, themes, script }: Galle
             tint(el, group);
             const name = document.createElement("b"), note = document.createElement("span");
             name.textContent = group.name;
-            note.textContent = `${group.items.length} kanji`;
+            note.textContent = groupCount(group.items.length, script);
             el.append(name, note);
             wallLayer.append(el);
             return { el, ...place(group.cell) };
