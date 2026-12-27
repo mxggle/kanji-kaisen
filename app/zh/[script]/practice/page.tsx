@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Mark } from "@/components/Hanzi/Progress";
 import { entries, entryPath, home, lang, lookup, title, type Script } from "@/lib/hanzi";
 
+// EditionMenu needs this request's query in the initial HTML, even with JS disabled.
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Practice Chinese characters", robots: { index: false } };
 
 export default async function Practice({ params, searchParams }: {

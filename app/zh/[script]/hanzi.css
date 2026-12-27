@@ -1,13 +1,3 @@
-@font-face {
-  font-family: "Gallery SC";
-  src: url("/hanzi/SC.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Gallery TC";
-  src: url("/hanzi/TC.woff2") format("woff2");
-  font-display: swap;
-}
 :is(.hanzi, [data-gallery], [data-chrome]) [lang="zh-Hans"] {
   font-family: "Gallery SC", "Songti SC", serif;
   font-weight: 400;

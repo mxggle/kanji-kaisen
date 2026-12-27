@@ -33,10 +33,11 @@ export function galleryData(script?: Script): GalleryData {
             jlpt: script ? "" : atlas.jlpt,
             theme: CATEGORIES.findIndex((c) => c === atlas.category),
             origin,
-            older: ancient.etymon === display ? "" : ancient.etymon,
             forms: ancient.stages.map((s) => ({
+                char: s.char,
+                href: s.credit.href,
                 when: s.when ?? "",
-                ref: cleanRef(ancient.files.find((f) => f.stage === s.stage && f.src === s.src)?.ref),
+                ref: cleanRef(s.ref),
             })),
         };
     });

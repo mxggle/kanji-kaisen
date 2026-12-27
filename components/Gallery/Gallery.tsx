@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { entryPath, home, lang } from "@/lib/hanzi";
 import { buttonClass } from "@/components/ui/Button";
@@ -104,7 +104,13 @@ export function Gallery({ data }: { data: GalleryData }) {
                     <p data-g="when" className={s.when}>
                         Brush and print
                     </p>
-                    <p data-g="source" className={s.source} />
+                    <div data-g="source" className={s.source} hidden>
+                        <a data-g="source-link" target="_blank" rel="noopener noreferrer">
+                            Source <span data-g="source-char" lang="zh-Hant" />
+                            <ArrowUpRight size={13} aria-hidden />
+                        </a>
+                        <span data-g="source-ref" className={s.reference} />
+                    </div>
                 </div>
 
                 <div data-g="right" aria-live="polite" className={cn(s.side, s.right)}>
@@ -188,7 +194,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                     {script ? (
                         <>
                             <p>Explore {data.kanji.length} Chinese characters in {script} form. Each shows one Mandarin reading and its meaning. Use the menu above the wall to change scripts or return to Japanese.</p>
-                            <p>The ancient forms come from Wikimedia Commons and Academia Sinica 小學堂. Captions identify earlier characters. The shapes between these records are artistic interpretations.</p>
+                            <p>The ancient forms come from Wikimedia Commons and Academia Sinica 小學堂. Each caption gives the character listed for that particular image. The shapes between these records are artistic interpretations.</p>
                             <p>Mandarin and variants from Unicode Unihan. Modern glyphs from Noto Serif CJK. Origins adapted from Wiktionary (CC BY-SA 4.0). <Link href={home(script) + "/sources"}>Sources and licences</Link></p>
                         </>
                     ) : (
@@ -196,7 +202,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                             <p>
                                 These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
                             </p>
-                            <p>{data.kanji.filter((k) => k.older).length} of them were later simplified or replaced, so their older stages show the original character. The caption names it.</p>
+                            <p>A source can list an image under a different character from today’s kanji. Each historical caption links to its own record.</p>
                             <p>
                                 Ancient forms: Wikimedia Commons and Academia Sinica 小學堂 (<Link href="/about/ancient-forms">credits for every file</Link>). Origins: shortened from Wiktionary, CC BY-SA 4.0. Readings: KANJIDIC2. Today’s form: Shippori Mincho B1. See <Link href="/about">all sources and licences</Link>.
                             </p>

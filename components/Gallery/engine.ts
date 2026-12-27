@@ -412,7 +412,17 @@ export function startGallery(root: HTMLElement, { kanji, themes, script }: Galle
         part("stage-jp").textContent = script === "simplified" ? stage.jp.replace("書", "书") : stage.jp;
         part("stage").textContent = stage.name;
         part("when").textContent = form?.when ?? "Brush and print";
-        part("source").textContent = [form && k.older && `Older character: ${k.older}`, form?.ref && `Source ${form.ref}`].filter(Boolean).join(". ");
+        const link = part<HTMLAnchorElement>("source-link");
+        part("source").hidden = !form;
+        part("source-char").textContent = form?.char ?? "";
+        part("source-ref").textContent = form?.ref ?? "";
+        if (form) {
+            link.href = form.href;
+            link.setAttribute("aria-label", `${stage.name} source · listed under ${form.char} (opens in a new tab)`);
+        } else {
+            link.removeAttribute("href");
+            link.removeAttribute("aria-label");
+        }
         ageButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === a)));
     }
     function caption() {

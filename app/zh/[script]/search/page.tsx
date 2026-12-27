@@ -1,6 +1,9 @@
 import { Collection } from "@/components/Hanzi/Collection";
 import type { Script } from "@/lib/hanzi";
 
+// EditionMenu needs this request's query in the initial HTML, even with JS disabled.
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Search Chinese characters", robots: { index: false } };
 
 export default async function SearchPage({ params, searchParams }: {

@@ -14,10 +14,8 @@ export interface GalleryKanji {
     theme: number;
     /** What its oldest form shows; "" when no source says. */
     origin: string;
-    /** The older character the ancient forms belong to (學 for 学); "" when it is the same. */
-    older: string;
-    /** Oracle, bronze, seal: date line and source reference. */
-    forms: { when: string; ref: string }[];
+    /** Oracle, bronze, seal. Each linked record names its own catalogue character. */
+    forms: { char: string; when: string; ref: string; href: string }[];
 }
 
 export interface GalleryData {

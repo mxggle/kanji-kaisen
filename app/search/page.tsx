@@ -16,6 +16,9 @@ import { InkLegend } from "@/components/ui/InkLegend";
 import { KindLabel } from "@/components/ui/SectionHeader";
 import type { KanjiTileData } from "@/components/ui/KanjiTile";
 
+// EditionMenu needs this request's query in the initial HTML, even with JS disabled.
+export const dynamic = "force-dynamic";
+
 // The same slim index the client SearchBox fetches; imported here so it stays on the server.
 const SEARCH_INDEX = searchIndexData as unknown as SearchIndexEntry[];
 const RESULT_LIMIT = 100;

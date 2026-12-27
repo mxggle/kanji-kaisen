@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Shippori_Mincho_B1, Zen_Kaku_Gothic_New } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import "./hanzi-fonts.css";
 import "./motion.css";
 import { SiteHeader } from "@/components/Layout/SiteHeader";
 import { SiteFooter } from "@/components/Layout/SiteFooter";

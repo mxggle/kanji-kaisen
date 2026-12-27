@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { decodeChar, entries, entryPath, home, isScript, lang, title, type Script } from "@/lib/hanzi";
 import { GALLERY } from "@/lib/gallery/kanji";
 import { getAncientForms, getEtymology } from "@/lib/story";
+import { ReadingEvidence } from "@/components/Hanzi/ReadingEvidence";
 import { Mark } from "@/components/Hanzi/Progress";
 
 type Props = { params: Promise<{ script: Script; char: string }> };
@@ -79,19 +80,23 @@ export default async function Hanzi({ params }: Props) {
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                     {ancient.stages.map((stage, i) => (
-                        <a key={stage.stage} className="trace rounded-xl border border-line bg-card px-2 py-5 text-center hover:border-line-2" href={stage.credit.href}>
+                        <a key={stage.stage} className="trace flex flex-col rounded-xl border border-line bg-card px-2 py-5 text-center hover:border-line-2" href={stage.credit.href}>
                             <div className="mx-auto mb-4 size-[min(15vw,108px)]">
-                                <Image unoptimized width={108} height={108} src={stage.src} alt={`${ancient.etymon} · ${stage.stage}`} />
+                                <Image unoptimized width={108} height={108} src={stage.src} alt={`${stage.char} · ${stage.stage}`} />
                             </div>
                             <div className="font-bold max-sm:text-sm">{["Oracle bone", "Bronze", "Seal"][i]}</div>
                             <div className="mt-1 text-xs text-ink-3">{stage.when}</div>
-                            <div className="link mt-2 text-xs text-ink-2">Source <ArrowUpRight className="inline" aria-hidden size={12} /></div>
+                            <div className="mt-auto pt-2 text-xs text-ink-2">Listed as <span data-record-char="" lang="zh-Hant" className="text-base text-ink">{stage.char}</span></div>
+                            <div className="link mt-1 text-xs text-ink-2">Source <ArrowUpRight className="inline" aria-hidden size={12} /></div>
                         </a>
                     ))}
                 </div>
-                {ancient.etymon !== char && <p className="mt-5">These historical forms are recorded under <span lang="zh-Hant">{ancient.etymon}</span>.</p>}
+                {ancient.stages.some(stage => stage.char !== char) && (
+                    <p className="mt-5 text-sm text-ink-2">Each label follows the individual image record. The catalogue name can differ from the modern character or vary across periods.</p>
+                )}
                 {origin && credit && <p className="mt-4 max-w-2xl text-ink-2">{origin} <a className="link text-sm" href={`https://en.wiktionary.org/w/index.php?oldid=${credit.revid}`}>Adapted from Wiktionary · CC BY-SA 4.0</a></p>}
             </section>
+            <ReadingEvidence item={item} script={script} />
         </article>
     );
 }

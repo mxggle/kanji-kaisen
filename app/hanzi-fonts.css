@@ -1,0 +1,21 @@
+@font-face {
+  font-family: "Gallery SC";
+  src: url("/hanzi/SC.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gallery TC";
+  src: url("/hanzi/TC.woff2") format("woff2");
+  font-display: swap;
+}
+/* The menu is also server rendered on Japanese pages. Restrict the faces
+   to its two samples and individual source names. The Japanese font stays intact. */
+[data-script="simplified"] > [lang="zh-Hans"] {
+  font-family: "Gallery SC", "Songti SC", serif;
+  font-weight: 400;
+}
+[data-script="traditional"] > [lang="zh-Hant"],
+[data-g="source-char"] {
+  font-family: "Gallery TC", "Songti TC", serif;
+  font-weight: 400;
+}
