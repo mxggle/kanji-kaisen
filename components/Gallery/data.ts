@@ -3,6 +3,7 @@
 
 import "server-only";
 
+import { entries, type Script } from "@/lib/hanzi";
 import { getKanji } from "@/lib/atlas";
 import { CATEGORIES, getThemeColor, THEME_SHORT } from "@/lib/atlas/categories";
 import { GALLERY } from "@/lib/gallery/kanji";
@@ -16,25 +17,28 @@ function readings(onyomi: string[], kunyomi: string[]): string[] {
     return [...pick(onyomi), ...pick(kunyomi)];
 }
 
-export function galleryData(): GalleryData {
-    const kanji = GALLERY.map(([char, meaning, origin]): GalleryKanji => {
+export function galleryData(script?: Script): GalleryData {
+    const kanji = GALLERY.map(([char, meaning, origin], i): GalleryKanji => {
         const atlas = getKanji(char);
         const ancient = getAncientForms(char);
         if (!atlas || ancient?.stages.length !== 3) throw new Error(`Gallery: ${char} needs an atlas entry and all three ancient forms`);
+        const entry = script ? entries[i] : undefined;
+        if (entry && entry.anchor !== char) throw new Error("Chinese ink and gallery order differ");
+        const display = entry && script ? entry[script] : char;
         return {
-            char,
-            meaning,
-            readings: readings(atlas.onyomi, atlas.kunyomi),
-            strokes: atlas.strokeCount,
-            jlpt: atlas.jlpt,
+            char: display,
+            meaning: entry?.meaning ?? meaning,
+            readings: entry ? [entry.pinyin] : readings(atlas.onyomi, atlas.kunyomi),
+            strokes: entry && script ? entry.strokes[script] : atlas.strokeCount,
+            jlpt: script ? "" : atlas.jlpt,
             theme: CATEGORIES.findIndex((c) => c === atlas.category),
             origin,
-            older: ancient.etymon === char ? "" : ancient.etymon,
+            older: ancient.etymon === display ? "" : ancient.etymon,
             forms: ancient.stages.map((s) => ({
                 when: s.when ?? "",
                 ref: cleanRef(ancient.files.find((f) => f.stage === s.stage && f.src === s.src)?.ref),
             })),
         };
     });
-    return { kanji, themes: CATEGORIES.map((c) => ({ name: THEME_SHORT[c], color: getThemeColor(c) })) };
+    return { script, kanji, themes: CATEGORIES.map((c) => ({ name: THEME_SHORT[c], color: getThemeColor(c) })) };
 }

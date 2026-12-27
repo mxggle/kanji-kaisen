@@ -21,6 +21,7 @@ export interface GalleryKanji {
 }
 
 export interface GalleryData {
+    script?: import("@/lib/hanzi").Script;
     kanji: GalleryKanji[];
     themes: { name: string; color: string }[];
 }

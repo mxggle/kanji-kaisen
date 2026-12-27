@@ -30,9 +30,13 @@ const uri = (src) => {
     const file = path.join(root, "public", src);
     return `data:image/${file.endsWith("svg") ? "svg+xml" : "png"};base64,${fs.readFileSync(file).toString("base64")}`;
 };
-const glyphs = GALLERY.map(([char]) => ({
-    char,
-    ancient: ["oracle", "bronze", "seal"].map((stage) => {
+// Chinese editions share the recorded ancient layers. Only the modern ink changes.
+const script = process.argv[2];
+if (script && !["simplified", "traditional"].includes(script)) throw new Error("Expected simplified or traditional");
+const entries = script && JSON.parse(fs.readFileSync(path.join(root, "lib/hanzi/entries.json"), "utf8"));
+const glyphs = GALLERY.map(([char], i) => ({
+    char: script ? entries[i][script === "simplified" ? 1 : 2] : char,
+    ancient: (script ? [] : ["oracle", "bronze", "seal"]).map((stage) => {
         const file = forms.files[forms.chars[char]?.[stage]];
         if (!file?.src) throw new Error(`${char} has no ${stage} form`);
         return uri(file.src);
@@ -135,7 +139,7 @@ function setup() {
     window.drawToday = (ctx, char) => {
         const n = 1280;
         ctx.clearRect(0, 0, n, n);
-        ctx.font = '600 1080px "Shippori Mincho B1"';
+        ctx.font = window.hanzi ? "400 1080px Gallery" : '600 1080px "Shippori Mincho B1"';
         ctx.textAlign = "center";
         const m = ctx.measureText("永");
         ctx.fillText(char, n / 2, n / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
@@ -158,10 +162,13 @@ function setup() {
     };
 }
 
-const browser = await playwright().chromium.launch();
+const browser = await playwright().chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const batches = Array.from({ length: Math.ceil(glyphs.length / INK_BATCH) }, (_, b) => b);
-const outDir = path.dirname(path.join(root, "public", inkFile("today", 0)));
-fs.rmSync(outDir, { recursive: true, force: true });
+const outDir = path.dirname(path.join(root, "public", inkFile("today", 0, script)));
+// Versioned sheets for other editions can share the parent directory.
+for (const name of fs.existsSync(outDir) ? fs.readdirSync(outDir) : []) {
+    if (/^(?:wall-(?:ancient|today)|(?:ancient|today)-\d+)\.webp$/.test(name)) fs.unlinkSync(path.join(outDir, name));
+}
 fs.mkdirSync(outDir, { recursive: true });
 
 /** Small fields by gallery index: { ancient: [3 planes], today: [1 plane] }. */
@@ -169,14 +176,19 @@ const tiles = [];
 
 async function worker(n) {
     const page = await browser.newPage();
-    await page.setContent('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600&display=block">', { waitUntil: "load" });
+    if (script) {
+        const name = script === "simplified" ? "SC" : "TC";
+        const face = fs.readFileSync(path.join(root, "public/hanzi", name + ".woff2")).toString("base64");
+        await page.setContent(`<style>@font-face{font-family:Gallery;src:url(data:font/woff2;base64,${face})}</style>`);
+    } else await page.setContent('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600&display=block">', { waitUntil: "load" });
     await page.evaluate(setup);
     for (let b = batches.shift(); b !== undefined; b = batches.shift()) {
         const items = glyphs.slice(b * INK_BATCH, (b + 1) * INK_BATCH);
         const files = await page.evaluate(
-            async ({ items, A, T, a: at, t: tt, batch }) => {
-                const faces = await document.fonts.load('600 100px "Shippori Mincho B1"', items.map((g) => g.char).join("") + "永");
-                if (!faces.length) throw new Error("Shippori Mincho B1 did not load");
+            async ({ items, A, T, a: at, t: tt, batch, hanzi }) => {
+                window.hanzi = hanzi;
+                const faces = await document.fonts.load(hanzi ? "400 100px Gallery" : '600 100px "Shippori Mincho B1"', items.map((g) => g.char).join("") + "永");
+                if (!faces.length) throw new Error("Gallery typeface did not load");
                 const canvas = (n) => Object.assign(document.createElement("canvas"), { width: n, height: n }).getContext("2d", { willReadFrequently: true });
                 const a = canvas(640), t = canvas(1280), ancient = [], today = [], tiles = [];
                 for (const g of items) {
@@ -198,19 +210,20 @@ async function worker(n) {
                     ancient.push([0, 1, 2].map(() => new Uint8Array(A * A)));
                     today.push([new Uint8Array(T * T)]);
                 }
-                return { tiles, ancient: await window.sheet(ancient, A, 3), today: await window.sheet(today, T, 1) };
+                return { tiles, ancient: hanzi ? null : await window.sheet(ancient, A, 3), today: await window.sheet(today, T, 1) };
             },
-            { items, A: ANCIENT_CELL, T: TODAY_CELL, a: ANCIENT_TILE, t: TODAY_TILE, batch: INK_BATCH },
+            { items, A: ANCIENT_CELL, T: TODAY_CELL, a: ANCIENT_TILE, t: TODAY_TILE, batch: INK_BATCH, hanzi: !!script },
         );
-        for (const kind of ["ancient", "today"]) fs.writeFileSync(path.join(root, "public", inkFile(kind, b)), Buffer.from(files[kind], "base64"));
+        for (const kind of script ? ["today"] : ["ancient", "today"]) fs.writeFileSync(path.join(root, "public", inkFile(kind, b, script)), Buffer.from(files[kind], "base64"));
         files.tiles.forEach((tile, i) => (tiles[b * INK_BATCH + i] = tile));
     }
     if (n) return;
     // The first worker stays to compose the wall sheets once every tile is in.
     while (Object.keys(tiles).length < glyphs.length) await new Promise((r) => setTimeout(r, 50));
     for (const [kind, cell, channels] of [["ancient", ANCIENT_TILE, 3], ["today", TODAY_TILE, 1]]) {
+        if (script && kind === "ancient") continue;
         const sheet = await page.evaluate(({ cells, cell, channels, cols }) => window.sheet(cells, cell, channels, cols), { cells: tiles.map((t) => t[kind]), cell, channels, cols: INK_COLS });
-        fs.writeFileSync(path.join(root, "public", wallFile(kind)), Buffer.from(sheet, "base64"));
+        fs.writeFileSync(path.join(root, "public", wallFile(kind, script)), Buffer.from(sheet, "base64"));
     }
 }
 await Promise.all([0, 1, 2, 3].map(worker));

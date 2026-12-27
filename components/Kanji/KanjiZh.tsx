@@ -104,7 +104,7 @@ function FalseFriendNote({ char, f }: { char: string; f: ZhFacts }) {
     );
 }
 
-/** The collapsed "In Chinese" row: forms, pinyin, false friends, credit and the fake door. */
+/** The collapsed "In Chinese" row: forms, pinyin, false friends, credit and a Chinese learning link. */
 export function KanjiZh({ char, facts, className }: { char: string; facts: ZhFacts; className?: string }) {
     const showForms = facts.relation !== "kokuji" && facts.relation !== "unknown" && (facts.simplified || facts.traditional);
     return (
