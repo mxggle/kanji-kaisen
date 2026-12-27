@@ -2,10 +2,11 @@
 // (wheel, drag, swipe, keys, buttons). React renders the markup once
 // (Gallery.tsx) and never touches it again; this owns it until destroy().
 
+import { entryPath, home } from "@/lib/hanzi";
 import { peekHeader } from "@/components/Layout/useTuckedHeader";
 import { prefersReducedMotion } from "@/components/Motion/tokens";
 import { createInk, type Glyph } from "./ink";
-import { arrangeWall, mod, nearest, type Wall, type WallGroup } from "./layout";
+import { arrangeWall, groupCount, mod, nearest, type Wall, type WallGroup } from "./layout";
 import type { Age, GalleryData, WallSort } from "./types";
 
 const TODAY: Age = 3;
@@ -23,6 +24,9 @@ const HOLD = 0.62;
 const FLOW = 0.85;
 /** The wall flows from oracle bone to today once per visit. */
 let toldOnWall = false;
+// One navigation only. Edition changes preserve the subject and age without
+// serialising animation state into React, history or a user's study records.
+let transfer: { path: string; index: number; age: number; one: boolean; dx: number; dy: number } | undefined;
 /** Remembers that the wall's labels are on. */
 const LABELS_KEY = "kanji-gallery-labels";
 /** Moving up the wall this far (px) brings the site header down. */
@@ -61,9 +65,11 @@ export interface GalleryOptions {
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
-const hrefOf = (char: string) => `/kanji/${encodeURIComponent(char)}`;
 
-export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, options: GalleryOptions): () => void {
+
+export function startGallery(root: HTMLElement, { kanji, themes, script }: GalleryData, options: GalleryOptions): () => void {
+    const hrefOf = (char: string) => entryPath(char, script);
+    const labelsKey = script ? "kk:hanzi:labels" : LABELS_KEY;
     const part = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-g="${name}"]`)!;
     const html = document.documentElement;
     const abort = new AbortController();
@@ -90,7 +96,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     let sort: WallSort = "theme";
     let labels = false;
     try {
-        labels = window.localStorage.getItem(LABELS_KEY) === "on";
+        labels = window.localStorage.getItem(labelsKey) === "on";
     } catch {
         // Storage is blocked: the switch works for this visit.
     }
@@ -128,7 +134,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             captionAge(TODAY);
         }
         wake();
-    });
+    }, script);
 
     // ------------------------------------------------------------- drawing
 
@@ -197,7 +203,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
             tint(el, group);
             const name = document.createElement("b"), note = document.createElement("span");
             name.textContent = group.name;
-            note.textContent = `${group.items.length} kanji`;
+            note.textContent = groupCount(group.items.length, script);
             el.append(name, note);
             wallLayer.append(el);
             return { el, ...place(group.cell) };
@@ -403,17 +409,27 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         if (shown === `${current}/${a}`) return;
         shown = `${current}/${a}`;
         const stage = STAGES[a], form = k.forms[a];
-        part("stage-jp").textContent = stage.jp;
+        part("stage-jp").textContent = script === "simplified" ? stage.jp.replace("書", "书") : stage.jp;
         part("stage").textContent = stage.name;
         part("when").textContent = form?.when ?? "Brush and print";
-        part("source").textContent = [form && k.older && `Older character: ${k.older}`, form?.ref && `Source ${form.ref}`].filter(Boolean).join(". ");
+        const link = part<HTMLAnchorElement>("source-link");
+        part("source").hidden = !form;
+        part("source-char").textContent = form?.char ?? "";
+        part("source-ref").textContent = form?.ref ?? "";
+        if (form) {
+            link.href = form.href;
+            link.setAttribute("aria-label", `${stage.name} source · listed under ${form.char} (opens in a new tab)`);
+        } else {
+            link.removeAttribute("href");
+            link.removeAttribute("aria-label");
+        }
         ageButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === a)));
     }
     function caption() {
         const k = kanji[current];
         part("meaning").textContent = k.meaning;
         part("readings").textContent = k.readings.join("　");
-        part("facts").textContent = `${k.strokes} ${k.strokes === 1 ? "stroke" : "strokes"}, JLPT ${k.jlpt}, ${themes[k.theme].name}`;
+        part("facts").textContent = `${k.strokes} ${k.strokes === 1 ? "stroke" : "strokes"}, ${script ? "Mandarin" : "JLPT " + k.jlpt}, ${themes[k.theme].name}`;
         part("origin").textContent = k.origin;
         part("open-char").textContent = k.char;
         part("open").setAttribute("href", hrefOf(k.char));
@@ -471,6 +487,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         leaving.x += nudge * 0.5;
         nudge = 0;
         current = mod(current + d, COUNT);
+        root.dataset.index = String(current);
         Object.assign(items[current], { out: 0, landing: 0, soak: 0, x: cx + d * 70, y: cy, size, wait: 0.16 });
         root.toggleAttribute("data-used", true);
         syncInk();
@@ -546,6 +563,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
 
     function syncView() {
         root.dataset.view = onWall ? "wall" : "one";
+        root.dataset.index = String(current);
     }
 
     function setAge(age: Age) {
@@ -581,7 +599,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     on(part("next"), "click", () => step(1));
     on(part("view-wall"), "click", leaveOne);
     // The logo leads home: here, that is the wall.
-    document.addEventListener("click", (e) => !onWall && (e.target as Element).closest?.('a[href="/"]') && showWall(), { signal });
+    document.addEventListener("click", (e) => !onWall && (e.target as Element).closest?.(`a[href="${home(script)}"]`) && showWall(), { signal });
     on(part("open"), "click", (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -600,7 +618,7 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
     on(labelSwitch, "click", () => {
         labels = !labels;
         try {
-            window.localStorage.setItem(LABELS_KEY, labels ? "on" : "off");
+            window.localStorage.setItem(labelsKey, labels ? "on" : "off");
         } catch {
             // As above.
         }
@@ -782,6 +800,15 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         { signal },
     );
 
+    window.addEventListener("kk:edition", (event) => {
+        const path = (event as CustomEvent<string>).detail.split("#")[0];
+        const item = onWall ? middle() : items[current];
+        // Keep a deliberately selected stage. During autoplay, land on the
+        // new modern form rather than freezing a half-interpolated glyph.
+        const age = play || !ink ? TODAY : onWall ? wallAge : item.toAge;
+        transfer = { path, index: item.i, one: !onWall, age,
+            dx: onWall ? item.sx - W / 2 : 0, dy: onWall ? item.sy - (H - FOOT) / 2 : 0 };
+    }, { signal });
     window.addEventListener("hashchange", () => started && route(), { signal });
     window.addEventListener("online", () => ink?.retry(), { signal });
     canvas.addEventListener("webglcontextlost", () => (root.dataset.ink = "off"), { signal });
@@ -797,7 +824,21 @@ export function startGallery(root: HTMLElement, { kanji, themes }: GalleryData, 
         if (started) return;
         started = true;
         root.dataset.ready = "";
-        route(true);
+        const saved = transfer;
+        transfer = undefined;
+        if (saved && saved.path === location.pathname) {
+            if (saved.one) showOne(saved.index, true);
+            else {
+                current = saved.index;
+                showWall(true);
+                pan.x += saved.dx;
+                pan.y += saved.dy;
+            }
+            play = null;
+            setAge(saved.age);
+            if (saved.one) items[current].age = saved.age;
+            else for (const item of items) item.age = saved.age;
+        } else route(true);
     }
 
     // --------------------------------------------------------------- begin

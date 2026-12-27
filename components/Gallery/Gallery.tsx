@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { kanjiPath } from "@/lib/atlas/paths";
+import { entryPath, home, lang } from "@/lib/hanzi";
 import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { startGallery } from "./engine";
@@ -48,6 +48,9 @@ export function Gallery({ data }: { data: GalleryData }) {
         [data, router],
     );
 
+    const { script } = data;
+    const language = lang(script);
+    const noun = script ? "character" : "kanji";
     const first = data.kanji[0];
     const credit = (
         <>
@@ -58,15 +61,15 @@ export function Gallery({ data }: { data: GalleryData }) {
         </>
     );
     return (
-        <section ref={root} data-gallery data-view="wall" aria-label="Kanji gallery" className={s.gallery}>
+        <section ref={root} data-gallery data-edition={script} data-view="wall" aria-label={script ? "Chinese character gallery" : "Kanji gallery"} className={s.gallery}>
             <noscript>
                 <style>{NO_SCRIPT}</style>
                 <p className="pt-6 text-center text-sm text-ink-2">{credit}</p>
             </noscript>
-            <h1 className="sr-only">Kanji Kaisen, a free kanji atlas: how {data.kanji.length} kanji changed from oracle bone to today</h1>
+            <h1 className="sr-only">Kanji Kaisen · {data.kanji.length} {script ? "Chinese characters" : "kanji"} from oracle bone to today</h1>
             <div data-g="frame" className={s.frame}>
                 <div data-g="slot" className={s.slot}>
-                    <span data-g="plain" lang="ja" aria-hidden className={s.plain}>
+                    <span data-g="plain" lang={language} aria-hidden className={s.plain}>
                         {first.char}
                     </span>
                 </div>
@@ -74,14 +77,14 @@ export function Gallery({ data }: { data: GalleryData }) {
 
                 <div data-g="wall" className={s.wall}>
                     {data.kanji.map((k) => (
-                        <a key={k.char} href={kanjiPath(k.char)} draggable={false} className={s.tile}>
-                            <span lang="ja" className={s.tileGlyph}>
+                        <a key={k.char} href={entryPath(k.char, script)} draggable={false} className={s.tile}>
+                            <span lang={language} className={s.tileGlyph}>
                                 {k.char}
                             </span>
-                            <span className="sr-only" lang="ja">
+                            <span className="sr-only" lang={language}>
                                 {k.char}
                             </span>{" "}
-                            <span className={s.name}>{k.meaning}</span>
+                            <span className={s.name}>{script && `${k.readings[0]} · `}{k.meaning}</span>
                         </a>
                     ))}
                 </div>
@@ -92,7 +95,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                 </button>
 
                 <div data-g="left" className={cn(s.side, s.left)}>
-                    <p data-g="stage-jp" lang="ja" className={s.stageJp}>
+                    <p data-g="stage-jp" lang={language} className={s.stageJp}>
                         楷書
                     </p>
                     <p data-g="stage" className={s.stage}>
@@ -101,26 +104,32 @@ export function Gallery({ data }: { data: GalleryData }) {
                     <p data-g="when" className={s.when}>
                         Brush and print
                     </p>
-                    <p data-g="source" className={s.source} />
+                    <div data-g="source" className={s.source} hidden>
+                        <a data-g="source-link" target="_blank" rel="noopener noreferrer">
+                            Source <span data-g="source-char" lang="zh-Hant" />
+                            <ArrowUpRight size={13} aria-hidden />
+                        </a>
+                        <span data-g="source-ref" className={s.reference} />
+                    </div>
                 </div>
 
                 <div data-g="right" aria-live="polite" className={cn(s.side, s.right)}>
                     <h2 data-g="meaning" className={s.meaning}>
                         {first.meaning}
                     </h2>
-                    <p data-g="readings" lang="ja" className={s.readings}>
+                    <p data-g="readings" lang={script ? "zh-Latn-pinyin" : "ja"} className={s.readings}>
                         {first.readings.join("　")}
                     </p>
                     <p data-g="facts" className={s.facts}>
-                        {first.strokes} strokes, JLPT {first.jlpt}, {data.themes[first.theme].name}
+                        {first.strokes} strokes, {script ? "Mandarin" : `JLPT ${first.jlpt}`}, {data.themes[first.theme].name}
                     </p>
                     <p data-g="origin" className={s.origin}>
                         {first.origin}
                     </p>
                     {/* A plain link: the engine moves its href along and navigates through the router. */}
-                    <a data-g="open" href={kanjiPath(first.char)} draggable={false} className={s.open}>
+                    <a data-g="open" href={entryPath(first.char, script)} draggable={false} className={s.open}>
                         Learn{" "}
-                        <span data-g="open-char" lang="ja">
+                        <span data-g="open-char" lang={language}>
                             {first.char}
                         </span>
                     </a>
@@ -131,11 +140,11 @@ export function Gallery({ data }: { data: GalleryData }) {
                     <div className={s.row}>
                         <div className={s.start}>
                             <div data-g="step" className={s.step}>
-                                <button type="button" data-g="prev" aria-label="Previous kanji">
+                                <button type="button" data-g="prev" aria-label={`Previous ${noun}`}>
                                     ←
                                 </button>
                                 <span data-g="count">1 of {data.kanji.length}</span>
-                                <button type="button" data-g="next" aria-label="Next kanji">
+                                <button type="button" data-g="next" aria-label={`Next ${noun}`}>
                                     →
                                 </button>
                             </div>
@@ -150,9 +159,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                                 <button type="button" data-sort="strokes" aria-pressed="false">
                                     Strokes
                                 </button>
-                                <button type="button" data-sort="jlpt" aria-pressed="false">
-                                    JLPT
-                                </button>
+                                {!script && <button type="button" data-sort="jlpt" aria-pressed="false">JLPT</button>}
                             </div>
                         </div>
                         <div data-g="ages" role="group" aria-label="Age of the writing" className={s.ages}>
@@ -167,7 +174,7 @@ export function Gallery({ data }: { data: GalleryData }) {
                         </div>
                         <div className={s.end}>
                             <span className={s.hint}>
-                                <span>Drag to look around, click a kanji to open it</span>
+                                <span>Drag to look around, click a {noun} to open it</span>
                                 <span>Scroll or use the arrow keys</span>
                             </span>
                             <button type="button" onClick={() => about.current?.showModal()}>
@@ -184,13 +191,23 @@ export function Gallery({ data }: { data: GalleryData }) {
                         <h2 id="gallery-about">About this gallery</h2>
                         <p className="mt-1">{credit}</p>
                     </div>
-                    <p>
-                        These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
-                    </p>
-                    <p>{data.kanji.filter((k) => k.older).length} of them were later simplified or replaced, so their older stages show the original character. The caption names it.</p>
-                    <p>
-                        Ancient forms: Wikimedia Commons and Academia Sinica 小學堂 (<Link href="/about/ancient-forms">credits for every file</Link>). Origins: shortened from Wiktionary, CC BY-SA 4.0. Readings: KANJIDIC2. Today’s form: Shippori Mincho B1. See <Link href="/about">all sources and licences</Link>.
-                    </p>
+                    {script ? (
+                        <>
+                            <p>Explore {data.kanji.length} Chinese characters in {script} form. Each shows one Mandarin reading and its meaning. Use the menu above the wall to change scripts or return to Japanese.</p>
+                            <p>The ancient forms come from Wikimedia Commons and Academia Sinica 小學堂. Each caption gives the character listed for that particular image. The shapes between these records are artistic interpretations.</p>
+                            <p>Mandarin and variants from Unicode Unihan. Modern glyphs from Noto Serif CJK. Origins adapted from Wiktionary (CC BY-SA 4.0). <Link href={home(script) + "/sources"}>Sources and licences</Link></p>
+                        </>
+                    ) : (
+                        <>
+                            <p>
+                                These are {data.kanji.length} kanji whose oracle bone, bronze and seal forms are all on record. The shapes are the recorded glyphs. The flow between them is drawn here, and is not a claim about how scribes got from one to the next.
+                            </p>
+                            <p>A source can list an image under a different character from today’s kanji. Each historical caption links to its own record.</p>
+                            <p>
+                                Ancient forms: Wikimedia Commons and Academia Sinica 小學堂 (<Link href="/about/ancient-forms">credits for every file</Link>). Origins: shortened from Wiktionary, CC BY-SA 4.0. Readings: KANJIDIC2. Today’s form: Shippori Mincho B1. See <Link href="/about">all sources and licences</Link>.
+                            </p>
+                        </>
+                    )}
                     <button type="button" className={buttonClass({ variant: "primary" })} onClick={() => about.current?.close()}>
                         Back to the gallery
                     </button>

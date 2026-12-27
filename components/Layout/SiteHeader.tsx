@@ -11,6 +11,10 @@ import { HEADER_PATH_ID } from "./HeaderPath";
 import { Logo } from "./Logo";
 import { PLACES, isAtlasPage, placeFor } from "./places";
 import styles from "./tucked-header.module.css";
+import { chinesePlace, chinesePlaces } from "./chinesePlaces";
+import { edition, home as wallPath } from "@/lib/hanzi";
+import { EditionMenu } from "./EditionMenu";
+import { Search as HanziSearch } from "@/components/Hanzi/Search";
 import { usePlaceMarker } from "./usePlaceMarker";
 import { useTuckedHeader } from "./useTuckedHeader";
 
@@ -43,10 +47,12 @@ function useSlashToSearch() {
  */
 export function SiteHeader() {
     const pathname = usePathname();
-    const place = placeFor(pathname);
+    const script = edition(pathname);
+    const places = script ? chinesePlaces(script).slice(1) : PLACES;
+    const place = script ? chinesePlace(pathname) : placeFor(pathname);
     const atlas = isAtlasPage(pathname);
-    const learn = pathname === "/learn"; // has its own, larger search
-    const home = pathname === "/";
+    const learn = pathname === (script ? wallPath(script) : "") + "/learn"; // has its own, larger search
+    const home = pathname === wallPath(script);
     const header = useRef<HTMLElement>(null);
     const handle = useRef<HTMLButtonElement>(null);
     const open = useTuckedHeader(header, handle, home);
@@ -56,13 +62,13 @@ export function SiteHeader() {
 
     return (
         <header ref={header} data-chrome data-tucked={home || undefined} data-open={open || undefined} className={cn("z-30 border-b border-line bg-bg print:hidden", home ? styles.tucked : "relative")}>
-            <div className="flex h-14 items-center gap-2 px-4 lg:h-16 lg:gap-7 lg:px-8">
+            <div className="flex h-14 items-center gap-2 px-4 lg:h-16 lg:gap-3 lg:px-6 xl:gap-6">
                 {/* Phones keep only the mark on atlas pages, to make room for the path. */}
-                <Logo wordmarkClassName={atlas ? "max-lg:hidden" : "max-[359px]:hidden"} />
+                <Logo href={wallPath(script)} wordmarkClassName={atlas ? "max-lg:hidden" : "max-[539px]:hidden"} />
 
                 {/* The underline on the current place slides to the next one (usePlaceMarker). */}
                 <nav ref={nav} aria-label="Main" className="hidden gap-0.5 self-stretch lg:flex">
-                    {PLACES.map((item) => (
+                    {places.map((item) => (
                         <Link
                             key={item.place}
                             href={item.href}
@@ -87,20 +93,21 @@ export function SiteHeader() {
                     <span className="hidden flex-1 lg:block" />
                 ) : (
                     <div data-header-search className="ml-auto hidden max-w-[400px] flex-1 lg:block">
-                        <SearchBox variant="compact" shortcut="/" />
+                        {script ? <HanziSearch script={script} compact /> : <SearchBox variant="compact" shortcut="/" />}
                     </div>
                 )}
 
-                <div className="flex flex-none items-center gap-1 lg:gap-7">
+                <div className="flex flex-none items-center gap-1 lg:gap-2 xl:gap-4">
                     {!learn && (
-                        <Link href="/search" aria-label="Search kanji" className={cn(ICON_BUTTON, "lg:hidden")}>
+                        <Link href={script ? wallPath(script) + "/search" : "/search"} aria-label={script ? "Search Chinese characters" : "Search kanji"} className={cn(ICON_BUTTON, "lg:hidden")}>
                             <Search aria-hidden />
                         </Link>
                     )}
+                    <EditionMenu key={pathname} />
                     <SkinToggle />
-                    <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn(ICON_BUTTON, "aria-[current=page]:border-line-2 aria-[current=page]:text-ink")}>
+                    {!script && <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn(ICON_BUTTON, "aria-[current=page]:border-line-2 aria-[current=page]:text-ink")}>
                         <SlidersHorizontal aria-hidden />
-                    </Link>
+                    </Link>}
                 </div>
             </div>
             {home && <button ref={handle} type="button" aria-label="Menu" aria-expanded={open} className={styles.handle} />}

@@ -1,46 +1,20 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+import { entries, entryPath, home } from "@/lib/hanzi";
 import styles from "./kanji.module.css";
 
-const INTEREST_KEY = "kanji-zh-interest";
-
-function readInterest(): boolean {
-    try {
-        return window.localStorage.getItem(INTEREST_KEY) === "1";
-    } catch {
-        return false;
-    }
-}
-
-/**
- * The collapsed "In Chinese" row. Its content is server-rendered (children);
- * this wrapper fires `zh_note_opened` on the first open and runs the
- * "Want a Chinese edition?" fake door (`zh_edition_interest`).
- */
 export function ZhNote({ char, relation, summary, children, className }: { char: string; relation: string; summary: string; children: ReactNode; className?: string }) {
     const opened = useRef(false);
-    const [asked, setAsked] = useState(false);
+    const entry = entries.find(item => item.anchor === char);
 
     const onToggle = (e: React.SyntheticEvent<HTMLDetailsElement>) => {
         if (!e.currentTarget.open || opened.current) return;
         opened.current = true;
         trackEvent("zh_note_opened", { kanji: char, relation });
-        if (readInterest()) setAsked(true);
-    };
-
-    const ask = () => {
-        if (asked) return;
-        trackEvent("zh_edition_interest", { kanji: char });
-        try {
-            window.localStorage.setItem(INTEREST_KEY, "1");
-        } catch {
-            // Storage blocked: the thank-you still shows for this page.
-        }
-        setAsked(true);
     };
 
     return (
@@ -61,18 +35,10 @@ export function ZhNote({ char, relation, summary, children, className }: { char:
             <div className="flex max-w-3xl flex-col gap-4 pb-5 text-sm leading-relaxed text-ink-2">
                 {children}
                 <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-                    {asked ? (
-                        <p role="status" className={cn("text-ink", styles.fadeIn)}>
-                            Thanks, noted. Interest like yours decides whether a Chinese edition gets built.
-                        </p>
-                    ) : (
-                        <>
-                            <Button size="sm" onClick={ask} className={styles.press}>
-                                Want a Chinese edition?
-                            </Button>
-                            <span className="text-xs text-ink-3">One click tells us. No sign-up.</span>
-                        </>
-                    )}
+                    <Link className="font-bold text-ink underline underline-offset-4" href={entry ? entryPath(entry.simplified, "simplified") : home("simplified")}>
+                        {entry ? "Learn " + entry.simplified + " in Chinese" : "Explore the Chinese gallery"}
+                    </Link>
+                    {!entry && <span>This character is outside the 137-character Chinese collection.</span>}
                 </div>
             </div>
         </details>

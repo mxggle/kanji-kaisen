@@ -1,7 +1,7 @@
 // The wall's arithmetic: which group a kanji is in, and which cell of the
 // endless (wrapping) grid it takes. Pure; tests in gallery.test.mjs.
 
-import type { GalleryKanji, WallSort } from "./types";
+import type { GalleryData, GalleryKanji, WallSort } from "./types";
 
 export interface WallGroup {
     id: number;
@@ -35,6 +35,11 @@ function groupId(kanji: GalleryKanji, sort: WallSort): number {
     if (sort === "theme") return kanji.theme;
     if (sort === "jlpt") return 5 - Number(kanji.jlpt[1]);
     return Math.min(kanji.strokes, MANY_STROKES);
+}
+
+export function groupCount(count: number, script?: GalleryData["script"]): string {
+    if (!script) return `${count} kanji`;
+    return `${count} ${count === 1 ? "character" : "characters"}`;
 }
 
 function groupName(id: number, sort: WallSort, themes: readonly string[]): string {

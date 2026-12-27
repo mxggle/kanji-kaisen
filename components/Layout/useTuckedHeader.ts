@@ -29,7 +29,7 @@ export function useTuckedHeader(header: RefObject<HTMLElement | null>, handle: R
 
         const typing = () => {
             const at = document.activeElement;
-            return !!at && at !== grip && el.contains(at) && at.matches(":focus-visible");
+            return !!el.querySelector("details[open]") || (!!at && at !== grip && el.contains(at) && at.matches(":focus-visible"));
         };
         const set = (next: boolean) => {
             isOpen = next;

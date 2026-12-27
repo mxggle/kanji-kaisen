@@ -16,7 +16,7 @@ export type AncientProvider = "commons" | "xiaoxue";
 
 export interface AncientFormFile {
     stage: RecordedStage;
-    // The code point the file depicts (the etymon): 學 for 学.
+    // The file’s catalogue character. The enclosing series can have a different etymon.
     char: string;
     // Commons file page, or the 小學堂 字形演變 page for the char.
     url: string;

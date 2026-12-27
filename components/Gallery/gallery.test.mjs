@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { GALLERY, INK_BATCH, INK_COLS, inkFile, wallFile } from "../../lib/gallery/kanji.ts";
-import { arrangeWall, cleanRef, mod, nearest } from "./layout.ts";
+import { arrangeWall, cleanRef, groupCount, mod, nearest } from "./layout.ts";
 
 const root = new URL("../../", import.meta.url);
 const json = (file) => JSON.parse(fs.readFileSync(new URL(file, root), "utf8"));
@@ -46,6 +46,15 @@ test("the wall gives every kanji and heading its own cell, whatever the sort and
             assert.ok(Math.max(...cells) < wall.cols * wall.rows);
             assert.ok(wall.cols >= cols && wall.rows >= rows);
         }
+    }
+});
+
+test("wall labels use kanji by default and character counts in both Chinese scripts", () => {
+    assert.equal(groupCount(24), "24 kanji");
+    assert.equal(groupCount(1), "1 kanji");
+    for (const script of ["simplified", "traditional"]) {
+        assert.equal(groupCount(24, script), "24 characters");
+        assert.equal(groupCount(1, script), "1 character");
     }
 });
 

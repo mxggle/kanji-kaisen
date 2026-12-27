@@ -82,7 +82,7 @@ export interface Glyph {
 type InkState = "loading" | "ready" | "failed";
 
 /** Null when the browser has no WebGL 2 (or its textures are too small). */
-export function createInk(canvas: HTMLCanvasElement, count: number, onChange: (indexes: number[]) => void) {
+export function createInk(canvas: HTMLCanvasElement, count: number, onChange: (indexes: number[]) => void, script?: import("@/lib/hanzi").Script) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
     const rows = Math.ceil(count / INK_COLS);
     if (!gl || gl.isContextLost() || gl.getParameter(gl.MAX_TEXTURE_SIZE) < TODAY_CELL * Math.max(INK_COLS, rows)) return null;
@@ -176,12 +176,12 @@ export function createInk(canvas: HTMLCanvasElement, count: number, onChange: (i
 
     async function load(batch: number) {
         states.set(batch, "loading");
-        states.set(batch, await fill(full, (kind) => inkFile(kind, batch), batch * INK_BATCH));
+        states.set(batch, await fill(full, (kind) => inkFile(kind, batch, script), batch * INK_BATCH));
         if (!abort.signal.aborted) onChange(Array.from({ length: INK_BATCH }, (_, k) => batch * INK_BATCH + k).filter((i) => i < count));
     }
     async function loadSheet() {
         sheet = "loading";
-        sheet = await fill(tiles, wallFile, 0);
+        sheet = await fill(tiles, (kind) => wallFile(kind, script), 0);
         if (!abort.signal.aborted) onChange(Array.from({ length: count }, (_, i) => i));
     }
     void loadSheet();

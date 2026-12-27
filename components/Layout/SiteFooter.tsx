@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
+import { edition, home } from "@/lib/hanzi";
 import { Logo } from "./Logo";
 
 const LINK = "transition-colors duration-(--dur-ui) hover:text-ink";
@@ -12,8 +13,16 @@ const LINK = "transition-colors duration-(--dur-ui) hover:text-ink";
  * credits. Not on the home page: the gallery fills the screen and has its own notes.
  */
 export function SiteFooter() {
-    const home = usePathname() === "/";
-    if (home) return null;
+    const path = usePathname();
+    const script = edition(path);
+    if (path === home(script)) return null;
+    if (script) return (
+        <footer data-chrome className="mx-auto mt-12 flex w-full max-w-5xl flex-wrap items-center gap-5 border-t border-line px-6 py-8 text-sm text-ink-2 print:hidden">
+            <Logo size="sm" href={home(script)} />
+            <Link className={LINK} href={home(script) + "/sources"}>Sources and licences</Link>
+            <span className="ml-auto">Built by <a className="underline" href="https://www.harrysui.me/">Harry</a></span>
+        </footer>
+    );
     return (
         <footer data-chrome className="mx-auto mt-12 w-full max-w-[1200px] px-4 sm:px-10 print:hidden">
             {/* Fades in quietly the first time it scrolls into view; it stays across page changes. */}

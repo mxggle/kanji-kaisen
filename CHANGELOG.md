@@ -4,7 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Chinese gallery labels now count characters in both theme and stroke groups. Japanese labels still count kanji.
+- The gallery and Chinese detail pages now name the character catalogued for each historical image. This corrects 16 captions and alternative texts across seven characters. Mobile visitors can open the individual sources directly from the gallery.
+- Switching Chinese scripts without JavaScript keeps the current search or practice character. The writing-system menu shows regional Chinese fonts on Japanese pages as well.
+- Each Chinese card now cites its Mandarin reading and English gloss sources. The data check verifies each form separately and distinguishes the selected sense from other readings.
+
 ### Added
+- A writing-system menu in the tucked header opens a Chinese edition in Simplified or Traditional. All 137 gallery slots now have Mandarin pinyin, an English sense, a regional modern glyph and links to the three recorded historical forms. See [data, licences and exceptions](docs/hanzi.md).
+- Each Chinese edition has its own browse, pinyin and meaning search, character pages, learning path and recall cards. Japanese URLs and progress are unchanged. Each Chinese script has separate browser-local progress.
 - The gallery’s About dialog now links to Harry’s website under the title. Without JavaScript, the same credit appears above the list of kanji.
 - The home page is now a gallery: an endless wall of 137 kanji that flows once from oracle bone through bronze and seal script to today (`components/Gallery/`, `lib/gallery/kanji.ts`). Drag it, regroup it by theme, strokes or JLPT level, or set it to any age.
   - A click opens one kanji on its own, playing its history; scroll, swipe, drag or arrow keys move on, and the timeline stops at any age or between two. `/#馬` links to a kanji, and Back returns to the wall.

@@ -28,11 +28,18 @@ Every page follows one small system with five rules: **colour = theme**, **line 
 - 🍎 **Teach.** Build a set from a theme, radical, JLPT level, My list or pasted text. Then print A4 or Letter worksheets (stroke order, tracing cells and 米字格 practice cells), present it one stroke per key press, or share a link students open without an account.
 - 🥋 **Classic practice.** The original step-by-step path is still at `/practice`.
 
+## Chinese edition
+
+Open the header’s writing-system menu and choose Chinese · Simplified or Chinese · Traditional. The 137-character gallery supports Mandarin pinyin, English glosses, search and self-study in either script. [Coverage, editorial choices and source licences](docs/hanzi.md).
+
 ## Routes
 
 | Route | What it is |
 |---|---|
 | `/` | The gallery: a wall of 137 kanji from oracle bone to today (`/#馬` opens one) |
+| `/zh/simplified`, `/zh/traditional` | Chinese gallery with direct links such as `/zh/simplified#马` |
+| `/zh/[script]/hanzi/[char]` | Character card, script comparison and linked records |
+| `/zh/[script]/learn`, `/browse`, `/search?q=`, `/practice`, `/sources` under either Chinese prefix | Learn, browse, search, recall and credits |
 | `/learn` | Learn: search, where you left off, ten theme gates, reading a kanji by its parts, other ways in |
 | `/kanji/[char]` | Kanji page (statically generated for every kanji); `#learn` opens the four-step layer |
 | `/radicals`, `/radical/[key]` | Radical index and radical journey pages |

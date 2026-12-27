@@ -11,13 +11,20 @@ import type {
     EtymologyEntry,
 } from "./types.ts";
 
+/** Catalogue identity belongs to a single image, independently of the series etymon. */
+type RecordedForm = AncientJourneyStage & {
+    char: string;
+    ref?: string;
+    credit: { text: string; href: string };
+};
+
 export interface AncientForms {
     // The display char asked for, and the code point whose forms these are.
     char: string;
     etymon: string;
     // Shown stages with a self-hosted file, in historical order (may be empty
     // when only big seal/slip/silk files exist).
-    stages: AncientJourneyStage[];
+    stages: RecordedForm[];
     // Every kept file for the char (shown and recorded), for credits.
     files: (AncientFormFile & { name: string })[];
     picture?: AncientFormsEntry["picture"];
@@ -28,13 +35,15 @@ export function createStory(ancient: AncientFormsManifest, etymology: EtymologyD
 
     function toForms(char: string, entry: AncientFormsEntry | undefined): AncientForms | null {
         if (!entry) return null;
-        const stages: AncientJourneyStage[] = [];
+        const stages: RecordedForm[] = [];
         for (const stage of ANCIENT_STAGES) {
             const name = entry[stage];
             const file = name ? ancient.files[name] : undefined;
             if (!file?.src) continue;
             stages.push({
                 stage,
+                char: file.char,
+                ref: file.ref,
                 src: file.src,
                 credit: { text: creditText(stage, file.license, !!file.source, file.provider), href: file.url },
                 when: stageWhen(stage, file.period),

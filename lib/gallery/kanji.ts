@@ -164,5 +164,11 @@ export const TODAY_TILE = 96;
 /** Served with a one-year cache (next.config.ts): change it whenever the files change. */
 export const INK_VERSION = "v1";
 
-export const wallFile = (kind: "ancient" | "today") => `/gallery/${INK_VERSION}/wall-${kind}.webp`;
-export const inkFile = (kind: "ancient" | "today", batch: number) => `/gallery/${INK_VERSION}/${kind}-${String(batch).padStart(2, "0")}.webp`;
+// Only the modern layer varies by writing system. Never overwrite Japanese ink.
+const directory = (kind: "ancient" | "today", script?: "simplified" | "traditional") =>
+    `/gallery/${INK_VERSION}${script && kind === "today" ? "/" + script : ""}`;
+
+export const wallFile = (kind: "ancient" | "today", script?: "simplified" | "traditional") =>
+    `${directory(kind, script)}/wall-${kind}.webp`;
+export const inkFile = (kind: "ancient" | "today", batch: number, script?: "simplified" | "traditional") =>
+    `${directory(kind, script)}/${kind}-${String(batch).padStart(2, "0")}.webp`;
