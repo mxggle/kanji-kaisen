@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - Each Chinese card now cites its Mandarin reading and English gloss sources. The data check verifies each form separately and distinguishes the selected sense from other readings.
 
 ### Added
+- Chinese galleries, Learn, Browse and all 274 character pages now have sitemap entries and page-specific sharing metadata. Cards and canonical links use kanji-kaisen.nihongo.day.
+- Compare Japanese, simplified and traditional forms on share cards for the 137 documented characters. Copy links or PNGs where supported.
+- Japanese pages link to related Nihongo.day practice tools with placement-level attribution.
+
 - A writing-system menu in the tucked header opens a Chinese edition in Simplified or Traditional. All 137 gallery slots now have Mandarin pinyin, an English sense, a regional modern glyph and links to the three recorded historical forms. See [data, licences and exceptions](docs/hanzi.md).
 - Each Chinese edition has its own browse, pinyin and meaning search, character pages, learning path and recall cards. Japanese URLs and progress are unchanged. Each Chinese script has separate browser-local progress.
 - The gallery’s About dialog now links to Harry’s website under the title. Without JavaScript, the same credit appears above the list of kanji.

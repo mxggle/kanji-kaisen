@@ -2,8 +2,9 @@
 
 // Loaded on demand by ShareCardButton, together with the canvas code.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Download, RefreshCw, Share2, X } from "lucide-react";
+import { entryPath, lang } from "@/lib/hanzi";
 import { trackEvent } from "@/lib/analytics";
 import { buildCardModel, type ShareCardInput } from "@/lib/share-card";
 import { useSkin } from "@/components/Skin/useSkin";
@@ -15,7 +16,7 @@ import styles from "./share-card.module.css";
 
 type CardState =
     | { status: "drawing" }
-    | { status: "ready"; url: string; file: File | null }
+    | { status: "ready"; url: string; file: File; canShareFile: boolean }
     | { status: "error" };
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -36,8 +37,10 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
     const titleId = useId();
     const descriptionId = useId();
     const skin = useSkin();
-    // The dialog mounts per opening, so the model is built once.
-    const [model] = useState(() => buildCardModel(input, { origin }));
+    const [compare, setCompare] = useState(!!input.script);
+    const model = useMemo(() => buildCardModel({
+        ...input, comparison: compare ? input.comparison : undefined,
+    }, { origin }), [input, compare, origin]);
     const [card, setCard] = useState<CardState>({ status: "drawing" });
     const [attempt, setAttempt] = useState(0);
     const [message, setMessage] = useState("");
@@ -74,7 +77,7 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
                 url = URL.createObjectURL(blob);
                 const file = new File([blob], model.fileName, { type: "image/png" });
                 const canShareFile = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-                setCard({ status: "ready", url, file: canShareFile ? file : null });
+                setCard({ status: "ready", url, file, canShareFile });
             })
             .catch(() => {
                 if (!cancelled) setCard({ status: "error" });
@@ -98,13 +101,26 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
         setMessage(`Downloading ${model.fileName}.`);
     };
 
+    const copy = async (image: boolean) => {
+        try {
+            if (image && card.status === "ready") {
+                await navigator.clipboard.write([new ClipboardItem({ "image/png": card.file })]);
+            } else {
+                await navigator.clipboard.writeText(model.url);
+            }
+            setMessage(image ? "Image copied." : "Link copied.");
+        } catch {
+            setMessage(image ? "Copy failed. Download the PNG instead." : model.url);
+        }
+    };
+
     const share = async () => {
         if (card.status !== "ready" || !card.file) return;
         try {
             await navigator.share({
                 files: [card.file],
-                title: model.question.text,
-                text: `${model.char}${model.meaning ? `: ${model.meaning}` : ""} · ${model.url}`,
+                title: compare ? "Across three scripts" : model.question.text,
+                text: compare ? model.alt.replace(model.urlLabel, model.url) : `${model.char}${model.meaning ? `: ${model.meaning}` : ""} · ${model.url}`,
             });
             trackEvent("share_card_created", { kanji: model.char, action: "share" });
             setMessage("Shared.");
@@ -151,7 +167,7 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h2 id={titleId} className="type-section">
-                            Share card for <span lang="ja" className="font-jp">{model.char}</span>
+                            Share card for <span lang={lang(input.script)} className="font-jp">{model.char}</span>
                         </h2>
                         <p id={descriptionId} className="mt-1 text-sm text-ink-2">
                             A 1080×1350 picture to save or post, in the {SKIN_LABELS[skin].jp} {SKIN_LABELS[skin].name} skin.
@@ -162,6 +178,19 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
                     </button>
                 </div>
 
+                {input.comparison && (
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                        {!input.script && (
+                            <button type="button" aria-pressed={compare} className={buttonClass({ size: "sm" })}
+                                onClick={() => { retry(); setCompare(!compare); }}>
+                                {compare ? "Show kanji card" : "Compare forms"}
+                            </button>
+                        )}
+                        <a className="underline" href={entryPath(input.comparison[input.script ?? "simplified"], input.script ?? "simplified")} target="_blank" rel="noopener noreferrer">
+                            Forms and sources ↗
+                        </a>
+                    </div>
+                )}
                 <div className="mx-auto aspect-[4/5] w-full max-w-[min(100%,48dvh)] overflow-hidden rounded-xl border border-line bg-bg">
                     {card.status === "ready" ? (
                         // A blob URL: next/image has nothing to optimise here.
@@ -169,14 +198,14 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
                         <img src={card.url} alt={model.alt} width={1080} height={1350} data-enter="fade" className="h-full w-full object-contain" />
                     ) : (
                         <div className="flex h-full w-full items-center justify-center" aria-hidden>
-                            <span lang="ja" className="font-jp text-8xl text-ink-3 motion-safe:animate-pulse">
+                            <span lang={lang(input.script)} className="font-jp text-8xl text-ink-3 motion-safe:animate-pulse">
                                 {model.char}
                             </span>
                         </div>
                     )}
                 </div>
 
-                <p role="status" className="min-h-5 text-sm text-ink-2">
+                <p role="status" className="break-all min-h-5 text-sm text-ink-2">
                     {status}
                 </p>
 
@@ -194,7 +223,11 @@ export function ShareCardDialog({ input, origin, onClose }: ShareCardDialogProps
                             <Download aria-hidden /> Download PNG
                         </button>
                     )}
-                    {card.status === "ready" && card.file && (
+                    <button type="button" onClick={() => copy(false)} className={buttonClass()}>Copy link</button>
+                    {card.status === "ready" && typeof navigator.clipboard?.write === "function" && typeof ClipboardItem !== "undefined" && (
+                        <button type="button" onClick={() => copy(true)} className={buttonClass()}>Copy image</button>
+                    )}
+                    {card.status === "ready" && card.canShareFile && (
                         <button type="button" onClick={share} className={buttonClass()}>
                             <Share2 aria-hidden /> Share…
                         </button>

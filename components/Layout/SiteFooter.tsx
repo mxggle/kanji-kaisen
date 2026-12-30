@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { edition, home } from "@/lib/hanzi";
+import { RelatedTools } from "./RelatedTools";
 import { Logo } from "./Logo";
 
 const LINK = "transition-colors duration-(--dur-ui) hover:text-ink";
@@ -25,6 +26,7 @@ export function SiteFooter() {
     );
     return (
         <footer data-chrome className="mx-auto mt-12 w-full max-w-[1200px] px-4 sm:px-10 print:hidden">
+            {!path.startsWith("/kanji/") && <RelatedTools placement="footer" />}
             {/* Fades in quietly the first time it scrolls into view; it stays across page changes. */}
             <div data-reveal="fade" className="flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-line pt-8 pb-12 text-sm text-ink-3">
                 <Logo size="sm" />

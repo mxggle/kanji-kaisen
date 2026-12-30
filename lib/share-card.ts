@@ -4,12 +4,14 @@
 // runner can load it; components/ShareCard/drawCard.ts does the drawing.
 
 import { getCategoryImage, getThemeColor, isCategoryName } from "./atlas/categories.ts";
+import { SITE_URL } from "./site.ts";
+import { entryPath, type Entry, type Script } from "./hanzi/index.ts";
 import type { ComponentRole, KanjiComponent } from "./atlas/types.ts";
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 /** The canonical site, printed on every card (local builds would print localhost otherwise). */
-export const SHARE_ORIGIN = "https://kanji-kaisen.harrysui.me";
+export const SHARE_ORIGIN = SITE_URL;
 /** PNG budget; the canvas code re-encodes with softer art above this. */
 export const MAX_CARD_BYTES = 1_500_000;
 /** Most parts the equation row shows; the glyph still colours every component. */
@@ -51,6 +53,8 @@ export interface ShareCardPhonetic {
 
 /** Plain props the kanji page passes from the server. */
 export interface ShareCardInput {
+    comparison?: Entry;
+    script?: Script;
     char: string;
     meanings: string[];
     onyomi: string[];
@@ -84,6 +88,7 @@ export interface CardQuestion {
 }
 
 export interface CardModel {
+    comparison?: Entry;
     char: string;
     question: CardQuestion;
     /** Headline meaning, at most MAX_MEANING characters. */
@@ -314,7 +319,12 @@ export function buildCardModel(input: ShareCardInput, { origin = SHARE_ORIGIN }:
     });
     const equation = components.length >= 2 ? pickEquation(components) : [];
     const readings = cardReadings(input.kunyomi, input.onyomi);
-    const { url, label } = cardUrl(char, origin);
+    const { comparison, script } = input;
+    const path = entryPath(char, script);
+    const { url, label } = script ? {
+        url: origin + path,
+        label: new URL(origin).host + decodeURIComponent(path),
+    } : cardUrl(char, origin);
     const question = cardQuestion(char, meaning, input.components);
 
     const sum = equation
@@ -342,8 +352,11 @@ export function buildCardModel(input: ShareCardInput, { origin = SHARE_ORIGIN }:
         art: isCategoryName(category) ? getCategoryImage(category) : FALLBACK_ART,
         url,
         urlLabel: label,
-        fileName: `kanji-${char}.png`,
-        alt,
+        fileName: comparison ? `forms-${char}.png` : `kanji-${char}.png`,
+        comparison,
+        alt: comparison
+            ? `Japanese ${comparison.anchor}, simplified Chinese ${comparison.simplified}, traditional Chinese ${comparison.traditional}. Mandarin ${comparison.pinyin}, ${comparison.meaning}. ${label}`
+            : alt,
     };
 }
 

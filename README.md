@@ -101,7 +101,7 @@ The full atlas dataset and the story layer are server-only (`lib/atlas/index.ts`
 
 ### Environment
 
-Copy `.env.local.example` to `.env.local`. `NEXT_PUBLIC_SITE_URL` sets canonical URLs, the sitemap, robots and the worksheet footer (it falls back to Vercel's production URL). `GEMINI_API_KEY` is only needed for the classic practice handwriting challenge. Supabase variables enable the (hidden) account sync for existing users.
+Copy `.env.local.example` to `.env.local`. The public origin for metadata, sitemap, robots, cards and worksheets lives in `lib/site.ts` and stays the same on preview and legacy domains. `GEMINI_API_KEY` is only needed for the classic practice handwriting challenge. Supabase variables enable the (hidden) account sync for existing users.
 
 ## Tech stack
 

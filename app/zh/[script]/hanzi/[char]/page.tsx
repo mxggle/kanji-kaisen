@@ -1,3 +1,5 @@
+import { chineseMetadata } from "@/lib/hanzi/metadata";
+import { ShareCardButton } from "@/components/ShareCard/ShareCardButton";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -26,11 +28,11 @@ async function subject(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props) {
     const { item, script, char } = await subject(params);
-    return {
-        title: `${char} · ${item.pinyin} · ${item.meaning} in Chinese`,
-        description: `Learn ${char} in ${script} Chinese. Compare Mandarin pronunciation, meaning, ancient forms and the corresponding Japanese character.`,
-        alternates: { canonical: entryPath(char, script) },
-    };
+    return chineseMetadata(
+        `${char} · ${item.pinyin} · ${item.meaning} in ${script} Chinese`,
+        `Compare Japanese ${item.anchor}, simplified ${item.simplified} and traditional ${item.traditional}. Explore Mandarin pronunciation, sources and recorded forms.`,
+        entryPath(char, script), true,
+    );
 }
 
 export default async function Hanzi({ params }: Props) {
@@ -58,6 +60,8 @@ export default async function Hanzi({ params }: Props) {
                     <h1 className="mt-2"><span className="sr-only">{char} </span>{item.meaning}</h1>
                     <p className="mt-2 text-ink-2"><span lang="zh-Latn-pinyin" className="mr-3 font-disp text-3xl font-semibold text-ink">{item.pinyin}</span> Mandarin</p>
                     <div className="my-5 flex flex-wrap gap-2">
+                        <ShareCardButton char={char} comparison={item} script={script} category={null}
+                            meanings={[item.meaning]} onyomi={[]} kunyomi={[]} components={[]} label="Share forms" />
                         <Mark script={script} item={item} />
                         <Link className="action" href={wall + "/practice?char=" + char}>Practice</Link>
                     </div>

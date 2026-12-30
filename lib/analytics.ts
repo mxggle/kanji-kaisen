@@ -15,6 +15,8 @@ export type AnalyticsEvent =
     | "trace_used"
     | "study_started"
     | "study_completed"
+    | "tool_impression"
+    | "tool_click"
     | "feedback_clicked"
     // Gallery (home)
     | "gallery_tile_opened" // {kanji}
