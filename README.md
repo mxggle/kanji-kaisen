@@ -109,6 +109,8 @@ Next.js 16 (App Router), React 19, Tailwind CSS 4, Zustand, [kanji-recognizer](h
 
 ## License
 
-The code is licensed under the MIT License — see [LICENSE](LICENSE). Data keeps its own licenses (above).
+The learning site remains free. The source is public and available for noncommercial use. Starting with this change, Harry Sui offers the application code he owns under [PolyForm Noncommercial 1.0.0](LICENSE). For commercial use outside its permissions, [contact Harry](mailto:muggle6594@gmail.com).
+
+Earlier [MIT](LICENSES/MIT.txt) grants remain valid, including for commercial use under their terms. Data, fonts, third-party work and other exceptions keep their own terms. See [licensing scope and credits](docs/licensing.md) before reusing files.
 
 Copyright (c) 2026 Harry Sui

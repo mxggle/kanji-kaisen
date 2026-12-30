@@ -3,7 +3,7 @@
   "version": "2.3.0",
   "private": false,
   "author": "Harry Sui <muggle6594@gmail.com>",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

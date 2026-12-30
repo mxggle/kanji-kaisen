@@ -275,12 +275,22 @@ export default function AboutPage() {
 
             <DocumentSection jp="公開" title="Source code and feedback">
                 <p>
-                    The site is open source on{" "}
+                    Learning here is free. The source is public on{" "}
                     <a href="https://github.com/mxggle/kanji-kaisen" target="_blank" rel="noopener noreferrer" className={PROSE_LINK}>
                         GitHub
-                    </a>{" "}
-                    under the MIT license (the data keeps its own licences above). Found a wrong reading or a story that doesn&apos;t hold
-                    up? Tell us on the{" "}
+                    </a>
+                    . Harry Sui now offers the application code he owns under{" "}
+                    <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" className={PROSE_LINK}>
+                        PolyForm Noncommercial 1.0.0
+                    </a>
+                    . Earlier MIT grants remain valid. Data, fonts and third-party work keep their{" "}
+                    <a href="https://github.com/mxggle/kanji-kaisen/blob/main/docs/licensing.md" className={PROSE_LINK}>
+                        own terms
+                    </a>
+                    . For commercial licensing, <a href="mailto:muggle6594@gmail.com" className={PROSE_LINK}>contact Harry</a>.
+                </p>
+                <p>
+                    Found a wrong reading or a story that doesn&apos;t hold up? Tell us on the{" "}
                     <a href="https://kanjikaisen.featurebase.app/" target="_blank" rel="noopener noreferrer" className={PROSE_LINK}>
                         feedback board
                     </a>
