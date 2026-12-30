@@ -1,10 +1,13 @@
+import { collectionMetadata } from "@/lib/hanzi/metadata";
 import Link from "next/link";
 import { Tiles } from "@/components/Hanzi/Collection";
 import { Search } from "@/components/Hanzi/Search";
 import { Progress } from "@/components/Hanzi/Progress";
 import { entries, home, title, type Script } from "@/lib/hanzi";
 
-export const metadata = { title: "Learn Chinese characters" };
+export async function generateMetadata({ params }: { params: Promise<{ script: Script }> }) {
+    return collectionMetadata((await params).script, "/learn");
+}
 
 export default async function Learn({ params }: { params: Promise<{ script: Script }> }) {
     const { script } = await params;

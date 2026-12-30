@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllKanji, getAllRadicals, getCategories } from "@/lib/atlas";
 import { categoryPath, kanjiPath, radicalPath } from "@/lib/atlas/paths";
+import { entries, entryPath, home, scripts } from "@/lib/hanzi";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -25,6 +26,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     return [
         ...staticPages,
+        ...scripts.flatMap(script => [
+            home(script), home(script) + "/learn", home(script) + "/browse",
+            ...entries.map(item => entryPath(item[script], script)),
+        ].map(path => ({ url: url(path) }))),
         ...getCategories().map((c) => ({ url: url(categoryPath(c.name)), changeFrequency: "monthly" as const, priority: 0.7 })),
         ...getAllRadicals().map((r) => ({ url: url(radicalPath(r.key)), changeFrequency: "monthly" as const, priority: 0.6 })),
         ...getAllKanji().map((k) => ({ url: url(kanjiPath(k.char)), changeFrequency: "monthly" as const, priority: 0.6 })),

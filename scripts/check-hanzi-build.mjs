@@ -10,6 +10,20 @@ const html = async (url) => {
     assert.equal(response.status, 200, url);
     return (await response.text()).split("<script>self.__next_f")[0];
 };
+const origin = "https://kanji-kaisen.nihongo.day";
+const sitemap = await html("/sitemap.xml");
+const urls = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]).filter(url => url.includes("/zh/"));
+const expected = scripts.flatMap(script => [
+    home(script), home(script) + "/learn", home(script) + "/browse",
+    ...entries.map(e => entryPath(e[script], script)),
+]);
+assert.deepEqual(urls.sort(), expected.map(path => origin + path).sort());
+function verifyMetadata(page, path) {
+    assert.ok(page.includes('rel="canonical" href="' + origin + path + '"'), path + " canonical");
+    assert.ok(page.includes('property="og:url" content="' + origin + path + '"'), path + " OG");
+}
+for (const path of expected.filter(path => !path.includes("/hanzi/"))) verifyMetadata(await html(path), path);
+
 const ancient = JSON.parse(readFileSync(new URL("../lib/core/ancient-forms.json", import.meta.url)));
 const evidence = JSON.parse(readFileSync(new URL("../lib/hanzi/evidence.json", import.meta.url)));
 const stages = ["oracle", "bronze", "seal"];
@@ -53,6 +67,7 @@ for (const script of scripts) {
             assert.ok(page.includes('class="specimen" lang="' + lang(script) + '">' + char + '</div>'), path);
             assert.ok(page.includes(entry.pinyin), path);
             assert.ok(page.includes(entry.meaning), path);
+            verifyMetadata(page, path);
             verifyImages(page, entry, path);
             const record = evidence[entry.anchor];
             const note = page.split("Mandarin reading and meaning sources")[1]?.split("</details>")[0];

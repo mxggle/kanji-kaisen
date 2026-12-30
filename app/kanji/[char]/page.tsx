@@ -1,3 +1,5 @@
+import { entries } from "@/lib/hanzi";
+import { RelatedTools } from "@/components/Layout/RelatedTools";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllKanji } from "@/lib/atlas";
@@ -41,12 +43,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const data = getKanjiPageData((await params).char);
     if (!data) return {};
     const title = kanjiTitle(data.kanji);
+    const row = entries.find(e => e.anchor === data.kanji.char);
+    const description = row
+        ? `Japanese ${row.anchor} · Simplified ${row.simplified} · Traditional ${row.traditional}. ${data.description}`
+        : data.description;
     const url = kanjiPath(data.kanji.char);
     return {
         title,
         description: data.description,
         alternates: { canonical: url },
-        openGraph: { title, description: data.description, url, type: "article", siteName: SITE_NAME },
+        openGraph: { title, description, url, type: "article", siteName: SITE_NAME },
     };
 }
 
@@ -77,7 +83,7 @@ export default async function KanjiPage({ params }: PageProps) {
     const { kanji, build, journey, path, siblings } = data;
     const layout = layoutReadings(kanji.wordsByReading);
     const paths = data.strokes.strokes.map((s) => s.d);
-    const card = getShareCardProps(kanji);
+    const card = { ...getShareCardProps(kanji), comparison: entries.find(e => e.anchor === kanji.char) };
     const meaning = data.meanings[0] ?? data.headline;
 
     // Specimen tabs: Parts · Strokes · Ancient on desktop, Readings · Strokes · Ancient on phones.
@@ -171,6 +177,7 @@ export default async function KanjiPage({ params }: PageProps) {
                 {data.zh && <KanjiZh char={kanji.char} facts={data.zh} className="mt-16" />}
 
                 {path.radical && <KanjiNeighbours prev={siblings.prev} next={siblings.next} radical={path.radical} className="mt-10" />}
+                <RelatedTools placement="kanji" />
             </PageShell>
         </InkPaint>
     );

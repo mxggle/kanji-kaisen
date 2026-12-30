@@ -106,6 +106,13 @@ async function loadFonts(fonts: Fonts, model: CardModel): Promise<void> {
         document.fonts.load(font("600", 40, fonts.jp), model.char),
         document.fonts.load(font("400", 26, fonts.ui), uiText),
     ];
+    const row = model.comparison;
+    if (row) loads.push(
+        document.fonts.load('400 240px "Gallery SC"', row.simplified),
+        document.fonts.load('400 240px "Gallery TC"', row.traditional),
+        document.fonts.load(font("800", 240, fonts.jp), row.anchor),
+        document.fonts.load(font("400", 36, fonts.ui), row.pinyin),
+    );
     // A slow or blocked font must not stop the card: fall back after 6 s.
     await Promise.race([Promise.allSettled(loads).then(() => document.fonts.ready), timeout(6000)]);
 }
@@ -136,8 +143,8 @@ async function loadImage(src: string): Promise<HTMLImageElement | null> {
 async function loadAssets(model: CardModel): Promise<Assets> {
     const fonts = readFonts();
     const [glyph, parts, art] = await Promise.all([
-        fetchPaths(model.char),
-        Promise.all(model.equation.map((p) => fetchPaths(p.char))),
+        model.comparison ? null : fetchPaths(model.char),
+        model.comparison ? [] : Promise.all(model.equation.map((p) => fetchPaths(p.char))),
         loadImage(model.art),
         loadFonts(fonts, model),
     ]);
@@ -437,6 +444,37 @@ function draw(ctx: Ctx, model: CardModel, skin: CardSkin, assets: Assets, level:
     const pal = CARD_PALETTE[skin];
     ctx.save();
     drawBackground(ctx, skin, pal, assets.art, level);
+    if (model.comparison) {
+        const row = model.comparison;
+        const { jp, ui, disp } = assets.fonts;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = pal.ink;
+        ctx.font = font("700", 82, disp);
+        ctx.fillText("Across three scripts", 540, 170);
+        const forms = [
+            ["Japanese", row.anchor, font("800", 230, jp)],
+            ["Simplified", row.simplified, '400 230px "Gallery SC", serif'],
+            ["Traditional", row.traditional, '400 230px "Gallery TC", serif'],
+        ];
+        forms.forEach(([name, glyph, face], i) => {
+            const x = 220 + i * 320;
+            ctx.font = face;
+            ctx.fillText(glyph, x, 500);
+            ctx.font = font("400", 38, ui);
+            ctx.fillText(name, x, 705);
+        });
+        ctx.font = font("700", 104, disp);
+        ctx.fillText(row.meaning, 540, 932, RIGHT - PAD);
+        ctx.font = font("400", 46, ui);
+        ctx.fillText(`Mandarin · ${row.pinyin}`, 540, 1040);
+        ctx.fillStyle = pal.ink2;
+        ctx.font = font("400", 26, ui);
+        ctx.fillText("Forms and reading · Unicode Unihan", 540, 1140);
+        drawFooter(ctx, model, pal, assets.fonts);
+        ctx.restore();
+        return;
+    }
     drawQuestion(ctx, model, pal, assets.fonts);
     drawGlyph(ctx, model, skin, pal, assets);
     if (model.equation.length) {
