@@ -26,7 +26,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const CACHE = path.join(root, 'data-cache');
 const force = process.argv.includes('--force');
-const USER_AGENT = 'kanji-kaisen-data-build/1.0 (open-source kanji atlas; one-off dataset download)';
+const USER_AGENT = 'kanji-kaisen-data-build/1.0 (source-available kanji atlas; one-off dataset download)';
 
 // JmdictFurigana is pinned to a release so the build is reproducible; bump it
 // deliberately. EDRDG and Unicode publish only "latest" URLs.
