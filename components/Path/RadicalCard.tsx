@@ -69,7 +69,7 @@ export function RadicalCard({ checkpoint, isLocked, isCompleted, onClick, themeC
                                     <Check size={14} strokeWidth={3} />
                                 </div>
                             ) : (
-                                <div className={cn("w-2 h-2 rounded-full", themeClass.split(' ')[0].replace('text-', 'bg-'))} />
+                                <div className={cn("w-2 h-2 rounded-full bg-current", themeClass.split(' ')[0])} />
                             )}
 
                             <span className={cn(
@@ -91,7 +91,7 @@ export function RadicalCard({ checkpoint, isLocked, isCompleted, onClick, themeC
                             "text-sm mt-1",
                             isLocked ? "text-zinc-600" : isCompleted ? "text-amber-500/60" : "text-white/40"
                         )}>
-                            {checkpoint.kanji.length} Kanji Unlocked
+                            {checkpoint.kanji.length} kanji
                         </p>
                     </div>
 

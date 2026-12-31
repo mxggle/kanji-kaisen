@@ -20,6 +20,7 @@ import {
     PAGE_SIZE,
     SORTS,
     applyBrowseFilters,
+    browseHeading,
     filterTags,
     levelCounts,
     parseBrowseParams,
@@ -101,7 +102,7 @@ export function BrowseClient({ items, initialFilters, radicals }: BrowseClientPr
         <Tool
             jp="探す"
             kind="Browse"
-            title={`Browse ${fmt(items.length)} kanji`}
+            title={filters.jlpt.length === 1 ? browseHeading(filters) : `Browse ${fmt(items.length)} kanji`}
             lede="Filter by what you know about a kanji. Everything combines, and the address keeps your filters so you can share them."
             // The tiles' glyphs are shared elements: the result choreographs itself (head row here, TileGrid's cascade).
             enterResult={false}
@@ -143,8 +144,9 @@ export function BrowseClient({ items, initialFilters, radicals }: BrowseClientPr
                             ))}
                         </ul>
                     )}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 sm:ml-auto">
-                        <label className="flex items-center gap-2 text-sm text-ink-2">
+                    {/* On phones Sort shares the count's row, so the tiles start higher. */}
+                    <div className="contents sm:ml-auto sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2.5">
+                        <label className="ml-auto flex items-center gap-2 text-sm text-ink-2 sm:ml-0">
                             Sort
                             <Select value={filters.sort} onChange={(e) => update({ sort: e.target.value as BrowseSort })}>
                                 {SORTS.map((s) => (

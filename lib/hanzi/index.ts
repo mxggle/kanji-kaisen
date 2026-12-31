@@ -59,12 +59,27 @@ export function switchPath(path: string, target?: Script, hash = "", query = "")
 function plain(value: string) {
     return value.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC");
 }
+// " sun day": every word follows a space, so " d" finds only the starts of words.
+const words = (text: string) => " " + text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+
 export function matches(entry: Entry, input: string) {
     const q = input.trim().toLowerCase().normalize("NFC").replace(/u:|v/g, "ü");
     if (!q || [entry.simplified, entry.traditional, entry.anchor].includes(q)) return true;
-    if (entry.meaning.toLowerCase().includes(input.trim().toLowerCase())) return true;
+    // From the start of a word: "ma" is not a search for "woman" or "small".
+    if (/[\p{L}\p{N}]/u.test(input) && words(entry.meaning).includes(words(input))) return true;
     const p = entry.pinyin;
     const tone = ["\u0304", "\u0301", "\u030c", "\u0300"].findIndex(mark => p.normalize("NFD").includes(mark)) + 1;
     if (/\d$/.test(q)) return q === plain(p) + tone;
     return plain(q) === q ? plain(p).startsWith(q) : p === q;
+}
+
+/** The matching entries, with a whole character, syllable or word ahead of a partial one. */
+export function search(input: string): Entry[] {
+    const q = input.trim().toLowerCase().normalize("NFC");
+    if (!q) return entries;
+    const syllable = q.replace(/u:|v/g, "ü").replace(/\d$/, "");
+    const partial = (e: Entry) =>
+        ![e.simplified, e.traditional, e.anchor, e.pinyin, plain(e.pinyin)].includes(syllable) &&
+        !(words(e.meaning) + " ").includes(words(q) + " ");
+    return entries.filter(e => matches(e, input)).sort((a, b) => Number(partial(a)) - Number(partial(b)));
 }

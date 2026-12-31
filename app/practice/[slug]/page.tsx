@@ -84,7 +84,7 @@ export default function CategoryPage({ params }: { params: Promise<{ slug: strin
                 </Link>
                 <div className="flex-1">
                     <h1 className={`text-3xl font-bold ${themeClass.split(' ')[0]}`}>{categoryName}</h1>
-                    <p className="text-white/40">{categoryCheckpoints.length} Radicals</p>
+                    <p className="text-white/40">{categoryCheckpoints.length} steps</p>
                 </div>
                 <button
                     onClick={() => {

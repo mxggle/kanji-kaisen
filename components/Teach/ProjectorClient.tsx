@@ -298,7 +298,14 @@ export function ProjectorClient({ radicals }: { radicals: TeachRadical[] }) {
                             {radical && <RadicalLine radical={radical} enter={slideIn(3, dir)} />}
                             {total !== null && total > 0 && (
                                 <p className="text-ink-3 text-[clamp(1rem,1.6vw,1.6rem)]" data-enter="fade" style={enterOrder(4)}>
-                                    {state.drawn === 0 ? `${total} strokes · Space draws the first` : `Stroke ${state.drawn} of ${total}`}
+                                    {state.drawn === 0 ? (
+                                        <>
+                                            {total} strokes · <span className="pointer-coarse:hidden">Space draws the first</span>
+                                            <span className="hidden pointer-coarse:inline">tap the kanji to draw the first</span>
+                                        </>
+                                    ) : (
+                                        `Stroke ${state.drawn} of ${total}`
+                                    )}
                                 </p>
                             )}
                         </div>

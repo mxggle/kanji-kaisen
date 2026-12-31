@@ -60,10 +60,10 @@ export default async function Hanzi({ params }: Props) {
                     <h1 className="mt-2"><span className="sr-only">{char} </span>{item.meaning}</h1>
                     <p className="mt-2 text-ink-2"><span lang="zh-Latn-pinyin" className="mr-3 font-disp text-3xl font-semibold text-ink">{item.pinyin}</span> Mandarin</p>
                     <div className="my-5 flex flex-wrap gap-2">
-                        <ShareCardButton char={char} comparison={item} script={script} category={null}
-                            meanings={[item.meaning]} onyomi={[]} kunyomi={[]} components={[]} label="Share forms" />
                         <Mark script={script} item={item} />
                         <Link className="action" href={wall + "/practice?char=" + char}>Practice</Link>
+                        <ShareCardButton char={char} comparison={item} script={script} category={null}
+                            meanings={[item.meaning]} onyomi={[]} kunyomi={[]} components={[]} label="Share forms" />
                     </div>
                     <nav aria-label="Compare forms" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4">
                         {(["simplified", "traditional", undefined] as const).map(mode => (

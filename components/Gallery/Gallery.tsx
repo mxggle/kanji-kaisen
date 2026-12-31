@@ -174,8 +174,14 @@ export function Gallery({ data }: { data: GalleryData }) {
                         </div>
                         <div className={s.end}>
                             <span className={s.hint}>
-                                <span>Drag to look around, click a {noun} to open it</span>
-                                <span>Scroll or use the arrow keys</span>
+                                <span data-on="wall">
+                                    <span className={s.mouse}>Drag to look around, click a {noun} to open it</span>
+                                    <span className={s.touch}>Drag around, tap a {noun}</span>
+                                </span>
+                                <span data-on="one">
+                                    <span className={s.mouse}>Scroll or use the arrow keys</span>
+                                    <span className={s.touch}>Swipe for the next</span>
+                                </span>
                             </span>
                             <button type="button" onClick={() => about.current?.showModal()}>
                                 About
