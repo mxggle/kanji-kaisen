@@ -300,8 +300,10 @@ export default function AboutPage() {
                     Kanji Kaisen is made by Harry Sui. Find more at{" "}
                     <a href="https://harrysui.me" target="_blank" rel="noopener noreferrer" className={PROSE_LINK}>
                         harrysui.me
-                    </a>{" "}
-                    or write to{" "}
+                    </a>, on{" "}
+                    <a href="https://x.com/szyproto" target="_blank" rel="noopener noreferrer" className={PROSE_LINK}>
+                        X (@szyproto)
+                    </a>, or write to{" "}
                     <a href="mailto:muggle6594@gmail.com" className={PROSE_LINK}>
                         muggle6594@gmail.com
                     </a>

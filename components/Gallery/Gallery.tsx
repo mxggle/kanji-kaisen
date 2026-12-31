@@ -189,7 +189,12 @@ export function Gallery({ data }: { data: GalleryData }) {
                 <div>
                     <div>
                         <h2 id="gallery-about">About this gallery</h2>
-                        <p className="mt-1">{credit}</p>
+                        <p className="mt-1">
+                            {credit} ·{" "}
+                            <a href="https://x.com/szyproto" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
+                                X (@szyproto)
+                            </a>
+                        </p>
                     </div>
                     {script ? (
                         <>
