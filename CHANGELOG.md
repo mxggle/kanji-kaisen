@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- The atlas path in the phone header is no longer cut off. On theme, radical and kanji pages the writing-system menu shortens to JA, and the steps above the current one show as marks; the narrowest phones drop steps from the left.
+- Chinese search matches English from the start of a word and lists whole matches first. “ma” now finds 馬 first, and no longer 女 (woman) or 小 (small).
+- Touch screens get touch instructions: the gallery says “Drag around, tap a kanji” (phones had no hint at all), and flashcards and the projector no longer ask for the Space key.
+- Browse is headed “JLPT N5 kanji” when one level is chosen, matching its page title. On phones Sort shares a row with the count, so the kanji start higher.
+- Classic practice: each theme page has its own title and canonical link, the overview has a heading, the level dot shows again, and counts say “steps”, since a radical can have several.
+- An unknown `/kanji/…` address no longer fails to hydrate, and the 404 page has its own title.
+- Chinese character cards draw both guide lines at every size, and list Mark as learned before Share.
 - Chinese gallery labels now count characters in both theme and stroke groups. Japanese labels still count kanji.
 - The gallery and Chinese detail pages now name the character catalogued for each historical image. This corrects 16 captions and alternative texts across seven characters. Mobile visitors can open the individual sources directly from the gallery.
 - Switching Chinese scripts without JavaScript keeps the current search or practice character. The writing-system menu shows regional Chinese fonts on Japanese pages as well.

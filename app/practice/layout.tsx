@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-    title: "Classic practice",
+    // A plain string here would drop the site name from the theme pages below.
+    title: { default: "Classic practice", template: `%s | ${SITE_NAME}` },
     description: "The classic Kanji Kaisen practice path: learn kanji radical by radical through stroke tracing, quizzes and handwriting challenges.",
+    alternates: { canonical: "/practice" },
     openGraph: { title: "Classic practice", type: "website", siteName: "Kanji Kaisen" },
 };
 

@@ -2,6 +2,8 @@ import { DocumentPage } from "@/components/Layout/Document";
 import { Button } from "@/components/ui/Button";
 import { enterOrder } from "@/components/Motion/tokens";
 
+export const metadata = { title: "Page not found" };
+
 // Token-styled 404 so both skins apply (Next's default page sets its own colours).
 export default function NotFound() {
     return (

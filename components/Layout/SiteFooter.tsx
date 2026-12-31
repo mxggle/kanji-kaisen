@@ -26,7 +26,11 @@ export function SiteFooter() {
     );
     return (
         <footer data-chrome className="mx-auto mt-12 w-full max-w-[1200px] px-4 sm:px-10 print:hidden">
-            {!path.startsWith("/kanji/") && <RelatedTools placement="footer" />}
+            {/* Kanji pages have their own copy. Hidden, not left out: the 404 page is prerendered
+                without its URL, so an unknown /kanji/… would otherwise fail to hydrate. */}
+            <div className={path.startsWith("/kanji/") ? "hidden" : undefined}>
+                <RelatedTools placement="footer" />
+            </div>
             {/* Fades in quietly the first time it scrolls into view; it stays across page changes. */}
             <div data-reveal="fade" className="flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-line pt-8 pb-12 text-sm text-ink-3">
                 <Logo size="sm" />

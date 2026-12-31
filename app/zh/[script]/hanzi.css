@@ -73,8 +73,8 @@
   aspect-ratio: 1;
   border: 1px solid var(--line-2);
   background:
-    linear-gradient(90deg, transparent calc(50% - .5px), var(--line) 50%, transparent calc(50% + .5px)),
-    linear-gradient(transparent calc(50% - .5px), var(--line) 50%, transparent calc(50% + .5px)),
+    linear-gradient(90deg, transparent 50%, var(--line) 0 calc(50% + 1px), transparent 0),
+    linear-gradient(transparent 50%, var(--line) 0 calc(50% + 1px), transparent 0),
     var(--card);
   border-radius: 18px;
   font-size: min(23vw, 212px);

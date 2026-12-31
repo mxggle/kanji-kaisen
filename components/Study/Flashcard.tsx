@@ -82,7 +82,9 @@ export function Flashcard({ entry, status, saveMarked, onSaveMarkedChange, onSav
                         className="inline-flex cursor-pointer items-center justify-center gap-2 text-sm text-ink-3 transition-colors hover:text-ink sm:flex-1"
                         data-enter="fade"
                     >
-                        <RotateCcw className="size-4" aria-hidden /> Recall the meaning, then tap or press Space to flip
+                        <RotateCcw className="size-4" aria-hidden /> <span>
+                            Recall the meaning, then tap<span className="pointer-coarse:hidden"> or press Space</span> to flip
+                        </span>
                     </button>
                 )}
             </div>

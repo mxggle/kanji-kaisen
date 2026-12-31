@@ -57,12 +57,13 @@ function Mark({ mark, compact }: { mark: PathMark; compact?: boolean }) {
 
 function Step({ step, compact }: { step: PathStep; compact?: boolean }) {
     const label = compact ? (step.short ?? step.label) : step.label;
-    // On phones the current kanji shows as its glyph alone.
+    // On phones the current kanji shows as its glyph alone, and the steps above it
+    // as their marks: there is no room for the names beside the header's buttons.
     const glyphOnly = compact && !step.href && step.mark?.kind === "glyph";
     const body: ReactNode = (
         <>
             {step.mark && <Mark mark={step.mark} compact={compact} />}
-            {!glyphOnly && <span className="min-w-0 truncate">{label}</span>}
+            {!glyphOnly && <span className={cn("min-w-0 truncate", compact && step.href && "max-sm:sr-only", compact && !step.href && step.mark?.kind === "seal" && "max-[413px]:sr-only")}>{label}</span>}
         </>
     );
     // The phone header clips overflow, so its focus ring sits inside the link.
@@ -75,7 +76,7 @@ function Step({ step, compact }: { step: PathStep; compact?: boolean }) {
         );
     }
     return (
-        <span aria-current="page" className={cn(cls, "flex-none text-ink", glyphOnly && "shrink-0")}>
+        <span aria-current="page" className={cn(cls, "text-ink", (!compact || glyphOnly) && "flex-none")}>
             {body}
         </span>
     );
@@ -150,12 +151,16 @@ export function AtlasPath({ steps, prev, next, more, inHeader = true, className 
             {inHeader && (
                 <HeaderPath>
                     <nav aria-label="Atlas path" data-enter="fade" className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[13px] text-ink-3">
-                        {steps.map((step, i) => (
-                            <span key={i} className="contents">
-                                {i > 0 && SEP}
-                                <Step step={step} compact />
-                            </span>
-                        ))}
+                        {/* The narrowest phones drop steps from the left, so the current one is never cut off. */}
+                        {steps.map((step, i) => {
+                            const above = steps.length - 1 - i;
+                            return (
+                                <span key={i} className={cn("contents", above > 0 && "max-[359px]:hidden", above > 1 && "max-[374px]:hidden")}>
+                                    <Step step={step} compact />
+                                    {above > 0 && SEP}
+                                </span>
+                            );
+                        })}
                     </nav>
                 </HeaderPath>
             )}

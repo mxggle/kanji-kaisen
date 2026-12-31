@@ -1,13 +1,21 @@
 import Link from "next/link";
-import { home, type Script } from "@/lib/hanzi";
+import { home, title, type Script } from "@/lib/hanzi";
+import { chineseMetadata } from "@/lib/hanzi/metadata";
 
-export const metadata = { title: "Chinese sources and licences" };
+export async function generateMetadata({ params }: { params: Promise<{ script: Script }> }) {
+    const { script } = await params;
+    return chineseMetadata(
+        `${title(script)} Chinese sources and licences`,
+        `Where the ${title(script)} Chinese readings, glosses, fonts and ancient forms on Kanji Kaisen come from, and their licences.`,
+        home(script) + "/sources",
+    );
+}
 
 export default async function Sources({ params }: { params: Promise<{ script: Script }> }) {
     const { script } = await params;
     return (
         <article className="hanzi space-y-5 [&_a]:underline [&_a]:underline-offset-4 [&_p]:max-w-2xl [&_p]:leading-relaxed [&_p]:text-ink-2">
-            <Link href={home(script)}>← Chinese gallery</Link>
+            <Link className="inline-block py-2 text-sm" href={home(script)}>← Chinese gallery</Link>
             <h1>Sources and licences</h1>
             <h2>Modern Chinese</h2>
             <p>Each of the 137 characters has one selected Mandarin reading and English sense. Some have other readings, meanings or traditional equivalents. For example, 发 represents 發 in the sense “send out”. Each card cites a reading for each form and identifies the source of its English gloss. We selected the reading for that sense. Stroke counts are Unicode totals. Regional handwriting conventions can differ.</p>

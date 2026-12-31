@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { entries, entryPath, home, lang, matches, title, type Entry, type Script } from "@/lib/hanzi";
+import { entryPath, home, lang, search, title, type Entry, type Script } from "@/lib/hanzi";
 import { Search } from "./Search";
 
 export function Tiles({ items, script }: { items: Entry[]; script: Script }) {
@@ -15,7 +15,7 @@ export function Tiles({ items, script }: { items: Entry[]; script: Script }) {
 }
 
 export function Collection({ script, q = "" }: { script: Script; q?: string }) {
-    const results = entries.filter(item => matches(item, q));
+    const results = search(q);
     return (
         <section className="hanzi">
             <p className="eyebrow">{title(script)} Chinese · Mandarin</p>

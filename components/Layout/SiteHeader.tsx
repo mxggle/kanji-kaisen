@@ -103,7 +103,7 @@ export function SiteHeader() {
                             <Search aria-hidden />
                         </Link>
                     )}
-                    <EditionMenu key={pathname} />
+                    <EditionMenu key={pathname} compact={atlas} />
                     <SkinToggle />
                     {!script && <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn(ICON_BUTTON, "aria-[current=page]:border-line-2 aria-[current=page]:text-ink")}>
                         <SlidersHorizontal aria-hidden />

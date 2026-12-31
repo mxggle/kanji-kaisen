@@ -72,7 +72,7 @@ export function CategoryCard({ title, checkpoints, completedCount }: CategoryCar
                         </h3>
 
                         <div className="flex items-center justify-between text-white/60 text-sm mb-3">
-                            <span>{completedCount} / {total} Radicals</span>
+                            <span>{completedCount} / {total} steps</span>
                         </div>
 
                         {/* Modern Progress Bar */}

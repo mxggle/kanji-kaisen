@@ -7,21 +7,22 @@ import { edition, entries, scripts, switchPath, title, type Script } from "@/lib
 import { peekHeader } from "./useTuckedHeader";
 
 /** Real links also work before hydration. Resolve the live hash on activation:
- * arrow navigation on the wall can be slightly ahead of the address bar. */
-export function EditionMenu() {
+ * arrow navigation on the wall can be slightly ahead of the address bar.
+ * `compact` shortens the label on phones, where atlas pages also show their path. */
+export function EditionMenu({ compact = false }: { compact?: boolean }) {
     const path = usePathname();
     // Read request parameters only on routes that render against a request.
     // Static galleries and detail pages keep their full pre-rendered menus.
     const queryPage = path === "/search" || (edition(path) && /\/(search|practice)$/.test(path));
-    return queryPage ? <RequestMenu path={path} /> : <Menu path={path} />;
+    return queryPage ? <RequestMenu path={path} compact={compact} /> : <Menu path={path} compact={compact} />;
 }
 
-function RequestMenu({ path }: { path: string }) {
+function RequestMenu({ path, compact }: { path: string; compact: boolean }) {
     const query = useSearchParams();
-    return <Menu path={path} query={query.toString()} />;
+    return <Menu path={path} query={query.toString()} compact={compact} />;
 }
 
-function Menu({ path, query = "" }: { path: string; query?: string }) {
+function Menu({ path, query = "", compact }: { path: string; query?: string; compact: boolean }) {
     const router = useRouter();
     const current = edition(path);
     const menu = useRef<HTMLDetailsElement>(null);
@@ -59,8 +60,8 @@ function Menu({ path, query = "" }: { path: string; query?: string }) {
             }
         }}>
             <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-                <span className="max-[359px]:sr-only">{current ? "Chinese" : "Japanese"}</span>
-                <span aria-hidden className="min-[360px]:hidden">{current ? "ZH" : "JA"}</span>
+                <span className={compact ? "max-sm:sr-only" : "max-[359px]:sr-only"}>{current ? "Chinese" : "Japanese"}</span>
+                <span aria-hidden className={compact ? "sm:hidden" : "min-[360px]:hidden"}>{current ? "ZH" : "JA"}</span>
                 {current && <span className="hidden text-xs font-normal text-ink-3 xl:inline">· {title(current)}</span>}
                 <ChevronDown aria-hidden size={14} className="group-open:rotate-180" />
             </summary>
