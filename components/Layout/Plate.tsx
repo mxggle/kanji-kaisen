@@ -11,7 +11,7 @@ interface PlateProps {
      * first, before the specimen, when phoneOrder is "after-hero".
      */
     hero?: ReactNode;
-    /** Phones: specimen first (theme, radical) or after the hero (kanji). */
+    /** Phones: specimen first (theme) or after the hero (radical, kanji). */
     phoneOrder?: "first" | "after-hero";
     specimenLabel?: string;
     /**

@@ -109,8 +109,8 @@ export default async function RadicalPage({ params }: Params) {
         </div>
     );
 
-    const reading = (
-        <div className="flex flex-col gap-[22px]">
+    const hero = (
+        <div className="flex flex-col gap-4 min-[960px]:gap-[22px]">
             <KindLabel jp="部首" data-enter="fade" style={enterOrder(1)}>
                 Radical{category && <> · in {category}</>}
             </KindLabel>
@@ -164,6 +164,11 @@ export default async function RadicalPage({ params }: Params) {
                 {kanji.length > 0 && <Tag>Radical of {kanji.length} kanji</Tag>}
                 {insideCount > 0 && <Tag>Part of {insideCount}</Tag>}
             </p>
+        </div>
+    );
+
+    const reading = (
+        <div className="flex flex-col gap-[22px]">
             {kanji.length > 0 && (
                 <div data-enter="fade" style={enterOrder(5)}>
                     <PaintedBar
@@ -227,7 +232,7 @@ export default async function RadicalPage({ params }: Params) {
                 <MorphLanding />
                 <AtlasPath steps={steps} prev={neighbour(neighbors.prev, "Previous")} next={neighbour(neighbors.next, "Next")} />
 
-                <Plate specimen={specimen} reading={reading} specimenLabel={`The journey of ${char}`} specimenEnter="unroll" />
+                <Plate phoneOrder="after-hero" hero={hero} specimen={specimen} reading={reading} specimenLabel={`The journey of ${char}`} specimenEnter="unroll" />
 
                 {growth.length > 0 && (
                     <section aria-labelledby="grows-title" className="mt-16 flex flex-col gap-[22px] sm:mt-24">

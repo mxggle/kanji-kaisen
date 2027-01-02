@@ -79,7 +79,7 @@ function ShadeMark({ shade, name, stamp }: { shade: Shade; name?: string; stamp?
             <span lang="ja" className="font-jp">
                 {SHADE_JP[shade]}
             </span>
-            {name && <span className="max-sm:sr-only lg:max-xl:sr-only">{name}</span>}
+            {name && <span className="lg:max-xl:sr-only">{name}</span>}
         </>
     );
 }
@@ -109,10 +109,10 @@ function ShadeTag({ start, entry }: { start: Shade; entry: InkEntry | undefined 
             <span className="sr-only">Your ink:</span>
             <ShadeMark shade={shade} name={SHADE_NAMES[shade]} />
             {goal && (
-                <>
+                <span className="contents max-sm:hidden">
                     {arrow}
                     <ShadeMark shade={goal.to} name={`after ${goal.after}`} />
-                </>
+                </span>
             )}
         </Tag>
     );
@@ -142,7 +142,6 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const ids = useId();
     const titleId = `${ids}-title`;
     const tabsId = `${ids}-steps`;
-    const pickerId = `${ids}-ink`;
 
     // The layer only mounts after the ink store has hydrated, so this is the ink the learner arrived with.
     const [arrived] = useState(() => useInkStore.getState().entries[char]);
@@ -151,7 +150,6 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const [step, setStep] = useState<LearnStep>(() => firstStep(arrived));
     const [done, setDone] = useState<Set<LearnStep>>(() => new Set());
     const [inkMsg, setInkMsg] = useState("");
-    const [pickerOpen, setPickerOpen] = useState(false);
     // The step card's content fades up on every change of step, not on opening (the card rises in then).
     const [moved, setMoved] = useState(false);
     // Opened over the loading paper (LearnLauncher), which has already faded in: don't fade again.
@@ -166,6 +164,8 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const total = data.strokes.length;
     const [at, setAt] = useState(1);
     const [replay, setReplay] = useState(0);
+    const [missed, setMissed] = useState(false);
+    const traced = total > 0 && at > total;
 
     // Write
     const [written, setWritten] = useState(false);
@@ -217,6 +217,11 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
         [char],
     );
 
+    // Each step starts at its top: on phones the last one was left scrolled down to its button.
+    useEffect(() => {
+        rootRef.current?.scrollTo({ top: 0 });
+    }, [step, finished]);
+
     // A step's buttons go away with it: if focus went with them, put it on the new step.
     useEffect(() => {
         const root = rootRef.current;
@@ -233,7 +238,11 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const go = (s: LearnStep) => {
         setMoved(true);
         setStep(s);
-        if (s === "trace") setReplay((r) => r + 1);
+        if (s === "trace") {
+            if (traced) setAt(1);
+            setMissed(false);
+            setReplay((r) => r + 1);
+        }
     };
     const finish = () => {
         setMoved(true);
@@ -262,15 +271,16 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
 
     // Trace
     const traceNext = () => {
-        if (at < total) {
-            setAt(at + 1);
-            setReplay((r) => r + 1);
-        } else {
-            complete("trace");
-            go("write");
-        }
+        if (at >= total) complete("trace");
+        traceTo(at + 1);
+    };
+    const onTrace = (ok: boolean) => {
+        if (ok) return traceNext();
+        setMissed(true);
+        setReplay((r) => r + 1);
     };
     const traceTo = (n: number) => {
+        setMissed(false);
         setAt(n);
         setReplay((r) => r + 1);
     };
@@ -291,7 +301,7 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const partsLine = data.parts.map((p) => `${p.char}${p.gloss ? ` ${p.gloss}` : ""} (${p.roleLabel})`).join(", ");
     const stageLabel =
         mode === "trace"
-            ? `${char}, stroke ${at} of ${total}`
+            ? traced ? `${char}, all ${total} strokes traced` : `${char}, stroke ${at} of ${total}`
             : mode === "write"
               ? `Writing area for ${char}`
               : mode === "recall"
@@ -302,13 +312,15 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
     const current = LEARN_STEPS[stepIndex];
     const headWord = data.meaning.split(",")[0];
 
+    const asking = step === "recall" && !right;
+
     const wrongFrom = [...wrong].map((t) => data.recall.options.find((o) => o.text === t)?.from);
     const lastWrong = wrongFrom[wrongFrom.length - 1];
     const recallNote = right
         ? `Right: ${char} means ${data.recall.answer}.`
         : wrong.size
-          ? `Not quite${lastWrong ? `: that one is ${lastWrong}` : ""}. Your shade stays where it is. Try another.`
-          : "Pick one. Keys 1 to 4 work too.";
+          ? `Not quite${lastWrong ? `: that one is ${lastWrong}` : ""}. Try another.`
+          : "";
 
     return (
         <div
@@ -335,7 +347,8 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
                         <span lang="ja" className="font-jp text-[22px] font-extrabold leading-none">
                             {char}
                         </span>
-                        <b className="truncate font-bold">{headWord}</b>
+                        {/* Not while it is the question. */}
+                        {!asking && <b className="truncate font-bold">{headWord}</b>}
                         <span className="text-sm text-ink-2 max-xl:sr-only">· learn it in four steps</span>
                     </h2>
                 </div>
@@ -368,8 +381,13 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
 
             {/* Stage and step card */}
             <div className={cn("grid flex-1 content-start justify-items-center gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,520px)_minmax(0,480px)] lg:content-center lg:justify-center lg:gap-14 lg:px-10 lg:py-12", styles.sink)}>
-                <div data-enter style={enterOrder(1)} className="w-full max-w-[300px] sm:max-w-[400px] lg:max-w-none">
-                    <LearnStage data={data} mode={mode} at={at} replay={replay} label={stageLabel} caption={writing ? "Write with your finger, mouse or pen" : undefined}>
+                {/* Phones: the stage is large only where the learner draws on it, so each step's button fits on the screen. */}
+                <div
+                    data-enter
+                    style={enterOrder(1)}
+                    className={cn("w-full sm:max-w-[400px] lg:max-w-none", mode === "trace" || mode === "write" ? "max-w-[min(300px,42dvh)]" : "max-w-[min(190px,26dvh)]")}
+                >
+                    <LearnStage data={data} mode={mode} at={at} replay={replay} onTrace={onTrace} label={stageLabel} caption={writing ? "Write with your finger, mouse or pen" : undefined}>
                         {writing ? <WriteCanvas strokes={data.strokes} apiRef={writerApi} onComplete={onWritten} /> : undefined}
                     </LearnStage>
                 </div>
@@ -444,7 +462,7 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
                                         go("recall");
                                     }}
                                 >
-                                    I&apos;ve met it · next <ArrowRight aria-hidden />
+                                    Next: recall it <ArrowRight aria-hidden />
                                 </Button>
                             </>
                         )}
@@ -479,11 +497,12 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
                                         );
                                     })}
                                 </ul>
-                                <p aria-live="polite" className="min-h-[3em] text-[15px] leading-relaxed text-ink-2">
-                                    {recallNote}
+                                <p aria-live="polite" className="min-h-[1.6em] text-[15px] leading-relaxed text-ink-2">
+                                    {recallNote || <span className="pointer-coarse:hidden">Pick one. Keys 1 to 4 work too.</span>}
                                 </p>
-                                <Button variant="primary" size="lg" className="self-start" onClick={() => go("trace")}>
-                                    Next: trace it <ArrowRight aria-hidden />
+                                {/* The answers are the thing to press until one is right. */}
+                                <Button variant={right ? "primary" : "quiet"} size="lg" className={cn("self-start", !right && "-ml-2.5")} onClick={() => go("trace")}>
+                                    {right ? "Next: trace it" : "Skip this step"} <ArrowRight aria-hidden />
                                 </Button>
                             </>
                         )}
@@ -493,25 +512,34 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
                                 <>
                                     <h3 className="type-section">Trace each stroke</h3>
                                     <p aria-live="polite" className="text-[15px] leading-relaxed text-ink-2">
-                                        Start at the dot. {traceNote(at, total, strokeTypeName(data.strokes[at - 1]?.type ?? ""), data.owners, data.parts)}
+                                        {traced ? (
+                                            `All ${total} ${total === 1 ? "stroke" : "strokes"}, in order.`
+                                        ) : (
+                                            <>
+                                                {missed ? "Not quite. Start at the dot and follow the line." : "Draw over the line, starting at the dot."} {traceNote(at, total, strokeTypeName(data.strokes[at - 1]?.type ?? ""), data.owners, data.parts)}
+                                            </>
+                                        )}
                                     </p>
-                                    <p className="text-sm text-ink-3 max-sm:hidden">Follow it with your finger or your eyes, then go on.</p>
                                     <div className="flex flex-wrap items-center gap-2.5">
                                         <Button iconOnly onClick={() => traceTo(Math.max(1, at - 1))} disabled={at <= 1} aria-label="Previous stroke">
                                             <ArrowLeft aria-hidden />
                                         </Button>
-                                        <Button onClick={() => setReplay((r) => r + 1)}>Show me</Button>
-                                        <Button variant="quiet" onClick={() => traceTo(1)} disabled={at <= 1}>
-                                            Restart
+                                        <Button onClick={() => setReplay((r) => r + 1)} disabled={traced}>
+                                            Show me
+                                        </Button>
+                                        <Button onClick={traceNext} disabled={traced}>
+                                            Next stroke
                                         </Button>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2.5">
-                                        <Button variant="primary" size="lg" onClick={traceNext}>
-                                            {at < total ? "Next stroke" : "Done · next: write it"} <ArrowRight aria-hidden />
+                                        <Button variant={traced ? "primary" : "quiet"} size="lg" className={cn(!traced && "-ml-2.5")} onClick={() => go("write")}>
+                                            {traced ? "Next: write it" : "Skip this step"} <ArrowRight aria-hidden />
                                         </Button>
-                                        <Button variant="quiet" onClick={() => go("write")}>
-                                            Skip this step
-                                        </Button>
+                                        {traced && (
+                                            <Button variant="quiet" size="lg" onClick={() => traceTo(1)}>
+                                                Trace again
+                                            </Button>
+                                        )}
                                     </div>
                                 </>
                             ) : (
@@ -585,33 +613,12 @@ export function LearnLayer({ data, onClose, leaving = false }: LearnLayerProps) 
                         )}
                     </div>
 
-                    {!ended && (
-                        <div className="flex flex-col gap-3 border-t border-line pt-4">
-                            <p className="text-xs leading-normal text-ink-3">
-                                A wrong answer never lowers a shade.{" "}
-                                <button
-                                    type="button"
-                                    aria-expanded={pickerOpen}
-                                    aria-controls={pickerId}
-                                    onClick={() => setPickerOpen((o) => !o)}
-                                    className="cursor-pointer text-ink-2 underline underline-offset-2 hover:text-ink"
-                                >
-                                    {pickerOpen ? "Hide the shades" : "Set the shade yourself"}
-                                </button>
-                            </p>
-                            {pickerOpen && (
-                                <div id={pickerId} data-enter="fade">
-                                    <InkPicker char={char} source="learn" />
-                                </div>
-                            )}
-                        </div>
-                    )}
                 </section>
             </div>
 
             {/* Words and teaching tools */}
             <footer data-enter="fade" style={enterOrder(4)} className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-4 py-3 sm:px-8 lg:min-h-16">
-                {data.words.length > 0 && (
+                {data.words.length > 0 && !asking && (
                     <>
                         <span className="type-label">Words</span>
                         <ul className="flex min-w-0 flex-wrap gap-x-6 gap-y-1">

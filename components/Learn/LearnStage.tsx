@@ -4,6 +4,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { pathPoints } from "@/components/Kanji/strokes";
 import { strokeLines } from "./stage";
+import { TraceCanvas } from "./TraceCanvas";
 import type { LearnData } from "./types";
 import styles from "./learn.module.css";
 
@@ -22,6 +23,8 @@ interface LearnStageProps {
     mode: StageMode;
     /** Trace: strokes before `at` are done, stroke `at` (1-based) is being drawn. */
     at?: number;
+    /** Trace: a stroke was drawn over the guide. Without it the stage only shows the strokes. */
+    onTrace?: (ok: boolean) => void;
     /** Changing this replays the current stroke. */
     replay?: number;
     /** Write: the writing canvas, over the whole stage. */
@@ -34,14 +37,14 @@ interface LearnStageProps {
 /**
  * The square stage of the #learn layer. Meet draws the kanji by part (meaning
  * solid, sound dashed, form grey, in the page's theme colour); Recall shows
- * the glyph; Trace draws one stroke at a time, the only thing that is live;
+ * the glyph; Trace draws one stroke at a time, the only thing that is live, and takes the finger that follows it;
  * Write holds the canvas.
  *
  * Each mode arrives with its own motion: Meet writes the kanji in stroke by
  * stroke (also the end of the loop), the glyph soaks in for Recall, the guide
  * fades in for Trace, the canvas for Write.
  */
-export function LearnStage({ data, mode, at = 1, replay = 0, children, caption, label }: LearnStageProps) {
+export function LearnStage({ data, mode, at = 1, replay = 0, onTrace, children, caption, label }: LearnStageProps) {
     const paths = data.strokes.map((s) => s.d);
     let glyph: ReactNode;
 
@@ -54,8 +57,10 @@ export function LearnStage({ data, mode, at = 1, replay = 0, children, caption, 
             </span>
         );
     } else if (mode === "trace") {
-        const current = Math.min(Math.max(at, 1), paths.length) - 1;
-        const start = pathPoints(paths[current])[0];
+        // Past the last stroke every stroke is done, and there is no live one.
+        const current = Math.max(at, 1) - 1;
+        const live = paths[current];
+        const start = live ? pathPoints(live)[0] : null;
         glyph = (
             <>
                 <svg viewBox="0 0 109 109" aria-hidden className={cn(STROKES, styles.appear)}>
@@ -63,9 +68,12 @@ export function LearnStage({ data, mode, at = 1, replay = 0, children, caption, 
                     <g className="stroke-line-2">{paths.map((d, i) => (i > current ? <path key={i} d={d} /> : null))}</g>
                     {start && <circle key={current} cx={start.x} cy={start.y} r={2.2} className={cn("fill-c", styles.appear)} />}
                 </svg>
-                <svg viewBox="0 0 109 109" aria-hidden className={cn(STROKES, "live stroke-c")}>
-                    <path key={`${current}-${replay}`} d={paths[current]} pathLength={1} className={styles.draw} />
-                </svg>
+                {live && (
+                    <svg viewBox="0 0 109 109" aria-hidden className={cn(STROKES, "live stroke-c")}>
+                        <path key={`${current}-${replay}`} d={live} pathLength={1} className={styles.draw} />
+                    </svg>
+                )}
+                {live && onTrace && <TraceCanvas d={live} svgClassName={STROKES} onResult={onTrace} />}
             </>
         );
     } else {

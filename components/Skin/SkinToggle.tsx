@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { SKIN_LABELS, SKINS, type Skin } from "./skin";
@@ -10,8 +11,8 @@ import "./skin.css";
 const SIZES = {
     sm: "h-[30px] w-[34px] text-sm",
     md: "h-[34px] w-10 text-[15px]",
-    // Phone size below lg, desktop size from lg (the header).
-    responsive: "h-[30px] w-[34px] text-sm lg:h-[34px] lg:w-10 lg:text-[15px]",
+    // The header: one sun/moon button below lg, this control from lg.
+    responsive: "h-[34px] w-10 text-[15px]",
 };
 
 /**
@@ -32,8 +33,8 @@ export function SkinToggle({ size = "responsive", className }: { size?: keyof ty
         trackEvent("skin_changed", { skin: next });
     };
 
-    return (
-        <div role="group" aria-label="Skin" className={cn("relative inline-flex shrink-0 overflow-hidden rounded-full border border-line-2", className)}>
+    const both = (
+        <div role="group" aria-label="Skin" className={cn("relative shrink-0 overflow-hidden rounded-full border border-line-2", size === "responsive" ? "hidden lg:inline-flex" : "inline-flex", className)}>
             {SKINS.map((value) => (
                 <button
                     key={value}
@@ -58,5 +59,22 @@ export function SkinToggle({ size = "responsive", className }: { size?: keyof ty
                 ))}
             </span>
         </div>
+    );
+    if (size !== "responsive") return both;
+    const other = skin === "night" ? "ink" : "night";
+    return (
+        <>
+            {/* Phones: one button, showing what it switches to. CSS picks the icon, so it is right before hydration. */}
+            <button
+                type="button"
+                aria-label={other === "ink" ? "Use the light Ink skin" : "Use the dark Night skin"}
+                onClick={(e) => choose(other, e.currentTarget)}
+                className="inline-flex size-10 flex-none items-center justify-center rounded-full text-ink-2 transition-colors hover:text-ink lg:hidden [&_svg]:size-[18px]"
+            >
+                <Sun aria-hidden className="[[data-skin=ink]_&]:hidden" />
+                <Moon aria-hidden className="[[data-skin=night]_&]:hidden" />
+            </button>
+            {both}
+        </>
     );
 }
