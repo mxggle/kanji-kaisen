@@ -80,11 +80,13 @@ export function MyList({ atlas }: { atlas: AtlasIndex }) {
     return (
         <Tool
             jp="墨"
-            kind="My list"
-            title="Your ink"
-            lede="What you've saved, how dark each kanji is, and what you can study. Kept in this browser. Nothing comes due."
+            kind="Saved and studied"
+            title="My list"
+            lede="The kanji you saved, and ways to study them. Your progress is kept in this browser."
             actions={action}
-            railLabel="Your ink"
+            railLabel="Your progress"
+            // Phones: what was saved comes before the counts of all 2,384.
+            className="max-lg:[&_aside]:order-last"
             rail={<InkRail atlas={atlas} all={all} ink={ink} ready={inkReady} />}
         >
             <div className="flex flex-col gap-16">
@@ -109,7 +111,7 @@ function InkRail({ atlas, all, ink, ready }: { atlas: AtlasIndex; all: string; i
     return (
         <>
             <div className="flex flex-col gap-2.5">
-                <h2 className="type-label">All {atlas.total.toLocaleString("en")} kanji</h2>
+                <h2 className="type-label">Your progress · {atlas.total.toLocaleString("en")} kanji</h2>
                 <ul className="flex flex-col gap-2">
                     {SHADES.map((shade) => (
                         <li key={shade} className="flex items-center gap-3">

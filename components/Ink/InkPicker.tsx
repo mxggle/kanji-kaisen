@@ -49,7 +49,7 @@ export function InkPicker({ char, source = "self", label, className }: InkPicker
             aria-label={label ?? `Your ink for ${char}`}
             aria-disabled={!hydrated || undefined}
             onKeyDown={hydrated ? onKeyDown : undefined}
-            className={cn("flex flex-wrap gap-1.5", className)}
+            className={cn("grid max-w-[330px] grid-cols-5 gap-1.5", className)}
         >
             {SHADES.map((shade) => {
                 const checked = hydrated && shade === current;
@@ -67,7 +67,7 @@ export function InkPicker({ char, source = "self", label, className }: InkPicker
                         disabled={!hydrated}
                         onClick={() => choose(shade)}
                         className={cn(
-                            "flex w-[60px] cursor-pointer flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 text-xs transition-colors disabled:cursor-default",
+                            "flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 text-xs transition-colors disabled:cursor-default",
                             checked ? "font-bold text-ink" : "text-ink-2 hover:text-ink",
                         )}
                     >

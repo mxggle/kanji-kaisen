@@ -9,6 +9,7 @@ import { entryPath, home, lang } from "@/lib/hanzi";
 import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { startGallery } from "./engine";
+import { learnPath } from "./learn-path";
 import type { GalleryData } from "./types";
 import s from "./gallery.module.css";
 
@@ -126,16 +127,38 @@ export function Gallery({ data }: { data: GalleryData }) {
                     <p data-g="origin" className={s.origin}>
                         {first.origin}
                     </p>
-                    {/* A plain link: the engine moves its href along and navigates through the router. */}
-                    <a data-g="open" href={entryPath(first.char, script)} draggable={false} className={s.open}>
-                        Learn{" "}
-                        <span data-g="open-char" lang={language}>
-                            {first.char}
-                        </span>
-                    </a>
+                    {/* Plain links: the engine moves their hrefs along and navigates through the router. */}
+                    <div className={s.ways}>
+                        <a data-g="open" href={learnPath(first.char, script)} draggable={false} className={s.open}>
+                            Learn{" "}
+                            <span data-g="open-char" lang={language}>
+                                {first.char}
+                            </span>
+                        </a>
+                        {!script && (
+                            <a data-g="details" href={entryPath(first.char, script)} draggable={false} className={s.open}>
+                                View details
+                            </a>
+                        )}
+                    </div>
                 </div>
 
                 <div data-chromeless className={s.foot}>
+                    {/* What this is, until the visitor moves the wall, and where to start. */}
+                    <div className={s.intro}>
+                        <p>
+                            <strong>{script ? "Chinese characters, from oracle bone to today." : "Learn kanji by the parts they’re built from."}</strong>{" "}
+                            {script ? "Meanings, pinyin and origins, free." : "Stories, readings and stroke order, free."}
+                        </p>
+                        <div>
+                            <Link href={script ? `${home(script)}/learn` : "/learn"} className={buttonClass({ variant: "primary" })}>
+                                Start learning
+                            </Link>
+                            <Link href={script ? `${home(script)}/search` : "/search"} className={cn(buttonClass(), "bg-bg")}>
+                                {script ? "Find a character" : "Find a kanji"}
+                            </Link>
+                        </div>
+                    </div>
                     <div data-g="jump" role="group" aria-label="Go to a group" className={s.jump} />
                     <div className={s.row}>
                         <div className={s.start}>

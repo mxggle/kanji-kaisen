@@ -7,14 +7,12 @@ import type { StudyStatus } from "@/lib/study-list";
 import { Button } from "@/components/ui/Button";
 import { enterOrder } from "@/components/Motion/tokens";
 import { KanjiDetails } from "./KanjiDetails";
-import { Checkbox } from "./ui";
 
 interface FlashcardProps {
     entry: SearchIndexEntry;
     /** Status in My list, or null when not saved. */
     status: StudyStatus | null;
     saveMarked: boolean;
-    onSaveMarkedChange: (value: boolean) => void;
     onSave: () => void;
     onMark: (status: StudyStatus) => void;
 }
@@ -35,7 +33,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  * back soak in beside the glyph, and the two marks rise under it. No 3D flip:
  * ink, not spin.
  */
-export function Flashcard({ entry, status, saveMarked, onSaveMarkedChange, onSave, onMark }: FlashcardProps) {
+export function Flashcard({ entry, status, saveMarked, onSave, onMark }: FlashcardProps) {
     const [flipped, setFlipped] = useState(false);
 
     const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -97,7 +95,6 @@ export function Flashcard({ entry, status, saveMarked, onSaveMarkedChange, onSav
                         <BookmarkPlus aria-hidden /> Save to My list
                     </Button>
                 )}
-                <Checkbox checked={saveMarked} onChange={onSaveMarkedChange} label="Save cards I mark" />
             </div>
 
             {flipped ? (

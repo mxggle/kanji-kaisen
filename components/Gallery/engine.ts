@@ -5,6 +5,7 @@
 import { entryPath, home } from "@/lib/hanzi";
 import { peekHeader } from "@/components/Layout/useTuckedHeader";
 import { prefersReducedMotion } from "@/components/Motion/tokens";
+import { learnPath } from "./learn-path";
 import { createInk, type Glyph } from "./ink";
 import { arrangeWall, groupCount, mod, nearest, type Wall, type WallGroup } from "./layout";
 import type { Age, GalleryData, WallSort } from "./types";
@@ -432,7 +433,8 @@ export function startGallery(root: HTMLElement, { kanji, themes, script }: Galle
         part("facts").textContent = `${k.strokes} ${k.strokes === 1 ? "stroke" : "strokes"}, ${script ? "Mandarin" : "JLPT " + k.jlpt}, ${themes[k.theme].name}`;
         part("origin").textContent = k.origin;
         part("open-char").textContent = k.char;
-        part("open").setAttribute("href", hrefOf(k.char));
+        part("open").setAttribute("href", learnPath(k.char, script));
+        root.querySelector('[data-g="details"]')?.setAttribute("href", hrefOf(k.char));
         part("count").textContent = `${current + 1} of ${COUNT}`;
         part("plain").textContent = k.char;
         root.style.setProperty("--tc", themes[k.theme].color);
@@ -600,12 +602,14 @@ export function startGallery(root: HTMLElement, { kanji, themes, script }: Galle
     on(part("view-wall"), "click", leaveOne);
     // The logo leads home: here, that is the wall.
     document.addEventListener("click", (e) => !onWall && (e.target as Element).closest?.(`a[href="${home(script)}"]`) && showWall(), { signal });
-    on(part("open"), "click", (e) => {
-        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        options.onEvent("gallery_kanji_opened", { kanji: kanji[current].char });
-        options.onLink(hrefOf(kanji[current].char));
-    });
+    for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-g="open"], [data-g="details"]')) {
+        on(link, "click", (e) => {
+            if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            options.onEvent("gallery_kanji_opened", { kanji: kanji[current].char });
+            options.onLink(link.getAttribute("href")!);
+        });
+    }
     sortButtons.forEach((button) =>
         on(button, "click", () => {
             const next = button.dataset.sort as WallSort;

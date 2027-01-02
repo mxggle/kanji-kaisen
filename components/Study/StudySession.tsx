@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useStudyStore } from "@/lib/study-store";
@@ -132,6 +132,13 @@ export function StudySession({ source, title, chars, backHref, backLabel, initia
         setResults((r) => [...r, { char, outcome: correct ? "correct" : "missed" }]);
     }
 
+    /** Back into a session that was ended early, at the card it stopped on. */
+    function resume() {
+        setPosition(results.length);
+        setPhase("running");
+        window.scrollTo({ top: 0 });
+    }
+
     const shell = (children: ReactNode) => (
         <div className={STUDY_COLUMN} style={category ? themeVars(category) : undefined}>
             {children}
@@ -166,6 +173,7 @@ export function StudySession({ source, title, chars, backHref, backLabel, initia
                 onSave={(list) => list.forEach((c) => save(c))}
                 onAgain={() => begin(session.cards, session.label, true)}
                 onMissed={(list) => begin(list, mode === "quiz" ? "Missed cards" : "Still-learning cards", true)}
+                onResume={results.length < session.cards.length ? resume : null}
                 onNext={nextRange ? () => beginRange(rangeIndex + 1) : null}
                 nextLabel={nextRange ? `Next ${nextRange.end - nextRange.start}` : ""}
                 onSetup={() => setPhase("setup")}
@@ -203,7 +211,6 @@ export function StudySession({ source, title, chars, backHref, backLabel, initia
                         entry={entry}
                         status={saved[char]?.status ?? null}
                         saveMarked={saveMarked}
-                        onSaveMarkedChange={setSaveMarked}
                         onSave={() => save(char)}
                         onMark={(status) => markFlashcard(char, status)}
                     />
@@ -275,7 +282,18 @@ export function StudySession({ source, title, chars, backHref, backLabel, initia
                 </div>
             </fieldset>
 
-            <div className="flex flex-col gap-4 rounded-2xl border border-line bg-card px-[22px] py-5" data-enter="" style={enterOrder(4)}>
+            <Button variant="primary" size="lg" onClick={() => beginRange(rangeIndex)} disabled={deck.length === 0} className="self-start" data-enter="" style={enterOrder(4)}>
+                Start{range ? ` · ${range.end - range.start} ${range.end - range.start === 1 ? "card" : "cards"}` : ""}
+            </Button>
+
+            <details className="group rounded-2xl border border-line bg-card" data-enter="" style={enterOrder(5)}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-[22px] py-4 text-[15px] [&::-webkit-details-marker]:hidden">
+                    <span>
+                        Options <span className="text-sm text-ink-3">· which cards, shuffle{mode === "flashcards" && ", saving"}</span>
+                    </span>
+                    <ChevronDown aria-hidden className="size-[18px] flex-none text-ink-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="flex flex-col gap-4 px-[22px] pt-1 pb-5">
                 {ranges.length > 1 && (
                     <div className="flex max-w-xs flex-col gap-1.5">
                         <label htmlFor={rangeId} className="type-label">
@@ -300,10 +318,7 @@ export function StudySession({ source, title, chars, backHref, backLabel, initia
                     />
                 )}
             </div>
-
-            <Button variant="primary" size="lg" onClick={() => beginRange(rangeIndex)} disabled={deck.length === 0} className="self-start" data-enter="" style={enterOrder(5)}>
-                Start{range ? ` · ${range.end - range.start} ${range.end - range.start === 1 ? "card" : "cards"}` : ""}
-            </Button>
+            </details>
         </div>,
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
@@ -22,14 +23,23 @@ export function SaveButton({ char, size = "lg", iconOnly = false, className }: {
     // the mark like a seal, unsaving swaps it back with a short fade.
     const [pressed, setPressed] = useState(0);
 
+    // The icon alone doesn't say where a kanji went: a line above the bar does, for a few seconds.
+    const [told, setTold] = useState<"saved" | "removed" | null>(null);
+    useEffect(() => {
+        if (!told) return;
+        const timer = setTimeout(() => setTold(null), 4000);
+        return () => clearTimeout(timer);
+    }, [told, pressed]);
+
     const onClick = () => {
         if (!hydrated) return;
         setPressed((n) => n + 1);
         toggle(char);
+        if (iconOnly) setTold(saved ? "removed" : "saved");
         trackEvent("kanji_saved", { kanji: char, saved: !saved, source: "kanji_page" });
     };
 
-    return (
+    const button = (
         <Button
             size={size}
             iconOnly={iconOnly}
@@ -51,5 +61,23 @@ export function SaveButton({ char, size = "lg", iconOnly = false, className }: {
                 </span>
             )}
         </Button>
+    );
+    if (!iconOnly) return button;
+    return (
+        <>
+            {button}
+            <div role="status" className="pointer-events-none absolute inset-x-4 bottom-full mb-3 flex justify-center">
+                {told && (
+                    <p key={pressed} data-enter="fade" className="pointer-events-auto flex items-center gap-3 rounded-full border border-line-2 bg-card px-5 text-sm leading-[44px] text-ink">
+                        {told === "saved" ? `Saved ${char} to My list` : `Removed ${char} from My list`}
+                        {told === "saved" && (
+                            <Link href="/my-list" className="underline decoration-line-2 underline-offset-4">
+                                Open
+                            </Link>
+                        )}
+                    </p>
+                )}
+            </div>
+        </>
     );
 }

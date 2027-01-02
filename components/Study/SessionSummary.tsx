@@ -27,6 +27,8 @@ interface SessionSummaryProps {
     onSave: (chars: string[]) => void;
     onAgain: () => void;
     onMissed: (chars: string[]) => void;
+    /** Set when the session was ended early: goes on from the card it stopped on. */
+    onResume: (() => void) | null;
     onNext: (() => void) | null;
     nextLabel: string;
     onSetup: () => void;
@@ -53,8 +55,8 @@ export function SessionSummary(props: SessionSummaryProps) {
         ? `${positive} right, ${results.length - positive} to look at again`
         : `${positive} you knew, ${results.length - positive} still learning`;
 
-    // One primary: the next chunk, else the missed ones, else the same cards again.
-    const primary = props.onNext ? "next" : toReview.length > 0 ? "missed" : "again";
+    // One primary: the rest of this session, the next chunk, else the missed ones, else the same cards again.
+    const primary = props.onResume ? "resume" : props.onNext ? "next" : toReview.length > 0 ? "missed" : "again";
 
     return (
         <div className="flex flex-col gap-10">
@@ -63,7 +65,7 @@ export function SessionSummary(props: SessionSummaryProps) {
                     {props.title} · {props.label}
                 </KindLabel>
                 <h1 className="type-title" data-enter="ink" style={enterOrder(1)}>
-                    Session complete
+                    {endedEarly ? "Stopped for now" : "Session complete"}
                 </h1>
                 <p className="text-base leading-relaxed text-ink-2" data-enter="" style={enterOrder(2)}>
                     {went}: {split}. A miss costs nothing.
@@ -91,13 +93,18 @@ export function SessionSummary(props: SessionSummaryProps) {
                 </section>
             ) : (
                 <p className="text-base text-ink-2" data-enter="" style={enterOrder(3)}>
-                    {quiz ? "Every answer right." : "You knew every card."}
+                    {quiz ? endedEarly ? "Every answer right so far." : "Every answer right." : endedEarly ? "You knew every card so far." : "You knew every card."}
                 </p>
             )}
 
             <div className="flex flex-col gap-3" data-enter="" style={enterOrder(4)}>
                 <div className="flex flex-wrap gap-2.5">
-                    {props.onNext && (
+                    {props.onResume && (
+                        <Button variant="primary" onClick={props.onResume}>
+                            Keep going · {props.total - results.length} left
+                        </Button>
+                    )}
+                    {props.onNext && !props.onResume && (
                         <Button variant="primary" onClick={props.onNext}>
                             {props.nextLabel}
                         </Button>

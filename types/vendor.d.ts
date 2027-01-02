@@ -14,6 +14,11 @@ declare module "kanji-recognizer" {
         onComplete?: () => void;
     }
 
+    export class StrokeRecognizer {
+        constructor(options?: Record<string, number>);
+        evaluate(points: { x: number; y: number }[], targetD: string): { success: boolean; score: number; message: string };
+    }
+
     export const KanjiVGParser: {
         parse(svg: string): unknown;
     };

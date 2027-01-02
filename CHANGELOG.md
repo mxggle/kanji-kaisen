@@ -26,6 +26,13 @@ All notable changes to this project will be documented in this file.
 - A Labels switch at the bottom of the wall, off by default and remembered, shows the English names, the group headings and the ways to sort. While it is off a name shows only under the pointer, and the wall has no empty cells.
 
 ### Changed
+- The home page says what the site is and offers Start learning and Find a kanji. The words leave once the wall is moved; the two buttons stay. An opened kanji links straight to its four steps, with View details beside it.
+- Trace is really tracing: draw over the guide with a finger, mouse or pen and each accepted stroke brings up the next. Show me, Next stroke and Skip remain for anyone who can't or won't draw.
+- The four steps start at the top each time, where phones used to keep the last scroll position and hide the drawing area. Recall no longer shows the meaning in the bar or the words below it, and its big button waits for the right answer. Shades are explained once, at the end.
+- Radical pages on phones open with the radical's name, then its history.
+- My list is called My list, and on phones the saved kanji come before the progress counts. Saving from the phone bar says where the kanji went.
+- Study keeps Start next to the mode; card range, shuffle and saving fold into Options. A session ended early can be picked up where it stopped.
+- On phones the skin switch is one sun or moon button.
 - Harry Sui’s application code is now offered under [PolyForm Noncommercial 1.0.0](LICENSE). The site remains free and the source public. Prior MIT grants and independent licences remain intact. See [scope and exceptions](docs/licensing.md).
 - On the home page the site header is tucked away behind a small handle (`components/Layout/useTuckedHeader.ts`). It comes down when the handle is clicked or pulled, the mouse reaches the top edge, a search starts with `/`, or the wall is scrolled up for a while, and leaves by itself.
 - The former home page (search, where you left off, ten themes, parts) moved to `/learn`, which 学 Learn in the header and the tab bar now opens. `/learn` no longer redirects to `/practice`.
