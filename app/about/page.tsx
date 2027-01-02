@@ -61,6 +61,14 @@ const SOURCES: Source[] = [
         licenseHref: "https://www.edrdg.org/edrdg/licence.html",
     },
     {
+        name: "wordfreq",
+        href: "https://github.com/rspeer/wordfreq",
+        author: "Robyn Speer",
+        usedFor: "How common each example word is, to choose the words on worksheets.",
+        license: "Creative Commons Attribution-ShareAlike 4.0",
+        licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
+    {
         name: "JmdictFurigana",
         href: "https://github.com/Doublevil/JmdictFurigana",
         author: "Doublevil",
@@ -226,7 +234,8 @@ export default function AboutPage() {
                     <Link href="/teach" className={PROSE_LINK}>
                         Teach
                     </Link>
-                    , with no student accounts. Everything stays in this browser. The older step-by-step path is still available as{" "}
+                    , with no student accounts. Your progress stays in this browser. We count visits and a few
+                    actions anonymously, including how many days passed since this browser&apos;s last visit, to see what helps. The older step-by-step path is still available as{" "}
                     <Link href="/practice" prefetch={false} className={PROSE_LINK}>
                         classic practice
                     </Link>

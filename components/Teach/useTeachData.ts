@@ -5,7 +5,7 @@
 // session and shared between components.
 
 import { useEffect, useState } from "react";
-import { wordsShardOf, wordsShardPath, type TeachWords } from "@/lib/teach-set";
+import { wordsForSet, wordsShardOf, wordsShardPath, type TeachWords } from "@/lib/teach-set";
 import { kanjivgUrl, parseKanjiVg, type KanjiStrokes } from "./strokes";
 
 const strokeCache = new Map<string, Promise<KanjiStrokes | null>>();
@@ -66,7 +66,7 @@ export function useKanjiStrokes(chars: readonly string[]): Loaded<Map<string, Ka
     return { data: state.data, ready: state.key === key };
 }
 
-/** Up to two example words per char, from the shards the chars fall in. */
+/** Example words for the set, from the shards its chars fall in. */
 export function useTeachWords(chars: readonly string[], enabled = true): Loaded<TeachWords> {
     const key = enabled ? chars.join("") : "";
     const [state, setState] = useState<{ key: string | null; data: TeachWords }>({ key: null, data: {} });
@@ -75,7 +75,7 @@ export function useTeachWords(chars: readonly string[], enabled = true): Loaded<
         let cancelled = false;
         const shards = [...new Set(Array.from(key).map(wordsShardOf))];
         Promise.all(shards.map(loadShard)).then((loaded) => {
-            if (!cancelled) setState({ key, data: Object.assign({}, ...loaded) });
+            if (!cancelled) setState({ key, data: wordsForSet(Array.from(key), Object.assign({}, ...loaded)) });
         });
         return () => {
             cancelled = true;

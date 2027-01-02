@@ -5,12 +5,19 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Worksheets printed words few students need, such as 軍靴 (military shoes) for 靴. They now choose common words with easy kanji, and prefer words made of the set's own kanji, so 手 and 袋 give 手袋. Readings that differ only as a prefix or suffix (て, て-, -て) are listed once. The word exercise no longer leaves its heading alone at the foot of a page.
+- `kanji_viewed` and `radical_viewed` were lost when a page was opened directly, for example from a search result, because they fired before the analytics queue existed.
+- Kanji addresses that Baidu encodes twice now redirect to the kanji page instead of a 404.
 - Chinese gallery labels now count characters in both theme and stroke groups. Japanese labels still count kanji.
 - The gallery and Chinese detail pages now name the character catalogued for each historical image. This corrects 16 captions and alternative texts across seven characters. Mobile visitors can open the individual sources directly from the gallery.
 - Switching Chinese scripts without JavaScript keeps the current search or practice character. The writing-system menu shows regional Chinese fonts on Japanese pages as well.
 - Each Chinese card now cites its Mandarin reading and English gloss sources. The data check verifies each form separately and distinguishes the selected sense from other readings.
 
 ### Added
+- Kanji pages link to everyday words that use the kanji on Nichijō, where each has a picture card (`lib/nichijo-words.json`, `pnpm data:nichijo`). The footer's related tools now include Captionary.
+- Shared sets show matching picture words too.
+- Events carry the `utm_source` and `utm_campaign` a visit arrived with, since Vercel's plan doesn't report them.
+- `visit_day`: one anonymous event per browser per day with how long ago it last visited, kept in this browser. Vercel's own visitor id lasts a day, so return visits could not be seen before.
 - Chinese galleries, Learn, Browse and all 274 character pages now have sitemap entries and page-specific sharing metadata. Cards and canonical links use kanji-kaisen.nihongo.day.
 - Compare Japanese, simplified and traditional forms on share cards for the 137 documented characters. Copy links or PNGs where supported.
 - Japanese pages link to related Nihongo.day practice tools with placement-level attribution.

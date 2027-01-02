@@ -8,6 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { decodeSet, setPath } from "@/lib/teach-set";
 import { KanjiTile } from "@/components/ui/KanjiTile";
 import { KindLabel } from "@/components/ui/SectionHeader";
+import { PictureWords } from "@/components/Kanji/PictureWords";
 import { InkPaint } from "@/components/Ink/InkPaint";
 import { studyPath } from "@/components/Study/session";
 import { useSearchIndex } from "@/components/Study/useSearchIndex";
@@ -98,6 +99,8 @@ export function SetClient({ themes }: { themes: Record<string, string> }) {
                     })}
                 </ul>
             </InkPaint>
+
+            <PictureWords chars={set.chars} title="Can you name these in Japanese?" placement="shared_set" />
 
             <p className="mt-10 text-sm text-ink-3" data-enter="fade" style={enterOrder(6)}>
                 Each kanji opens its page with readings, words and stroke order. Teachers:{" "}
