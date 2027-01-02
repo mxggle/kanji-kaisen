@@ -1,6 +1,9 @@
 import { track } from "@vercel/analytics";
+import { currentCampaign } from "./campaign";
 
 type AnalyticsValue = string | number | boolean | null | undefined;
+
+type QueueWindow = { va?: (...params: unknown[]) => void; vaq?: unknown[][] };
 
 export type AnalyticsProperties = Record<string, AnalyticsValue>;
 
@@ -18,6 +21,8 @@ export type AnalyticsEvent =
     | "tool_impression"
     | "tool_click"
     | "feedback_clicked"
+    | "campaign_visit" // landed from a tagged link; every later event carries `campaign` too
+    | "visit_day" // {gap, days}: once per browser per day, see lib/visits.ts
     // Gallery (home)
     | "gallery_tile_opened" // {kanji}
     | "gallery_labels_changed" // {labels: on | off}
@@ -64,5 +69,12 @@ export type AnalyticsEvent =
 
 export function trackEvent(name: AnalyticsEvent, properties?: AnalyticsProperties) {
     if (typeof window === "undefined") return;
-    track(name, properties);
+    // track() drops events until <Analytics /> has set up this queue, and a page's own
+    // effects run before that on a direct load. Same queue as the package's initQueue.
+    const w = window as QueueWindow;
+    w.va ??= (...params) => {
+        (w.vaq ??= []).push(params);
+    };
+    const campaign = currentCampaign();
+    track(name, campaign ? { ...properties, campaign } : properties);
 }

@@ -6,6 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 const tools = [
     { name: "Nichijō", href: "https://nichijo.nihongo.day/en/", copy: "Learn Japanese words with illustrations." },
     { name: "Shadowing", href: "https://shadowing.nihongo.day/en#try", copy: "Listen to a Japanese story and repeat each line." },
+    { name: "Captionary", href: "https://captionary.nihongo.day/", copy: "Study from YouTube with two lines of subtitles." },
     { name: "Katachi", href: "https://katachi.nihongo.day/", copy: "Practice Japanese conjugations." },
 ];
 
@@ -46,8 +47,8 @@ export function RelatedTools({ placement }: { placement: Placement }) {
     return (
         <aside className="mt-12 border-t border-line py-6 print:hidden">
             <h2 className="text-sm font-bold text-ink-2">{study ? "Continue learning with Nihongo.day" : "More from Nihongo.day"}</h2>
-            <div className={study ? "mt-2 grid gap-x-6 sm:grid-cols-2" : "mt-2 grid gap-x-6 sm:grid-cols-3"}>
-                {tools.filter(t => !study || t.name !== "Katachi").map(tool =>
+            <div className={study ? "mt-2 grid gap-x-6 sm:grid-cols-2" : "mt-2 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4"}>
+                {tools.filter(t => !study || t.name === "Nichijō" || t.name === "Shadowing").map(tool =>
                     <Tool key={tool.name} tool={tool} placement={placement} />)}
             </div>
         </aside>

@@ -20,6 +20,7 @@ import { BuildPlayer } from "@/components/Kanji/BuildPlayer";
 import { StrokePlayer } from "@/components/Kanji/StrokePlayer";
 import { AncientTab } from "@/components/Kanji/AncientTab";
 import { KanjiOrigin } from "@/components/Kanji/KanjiOrigin";
+import { PictureWords } from "@/components/Kanji/PictureWords";
 import { KanjiConnections } from "@/components/Kanji/KanjiLinks";
 import { KanjiZh } from "@/components/Kanji/KanjiZh";
 import { KanjiNeighbours } from "@/components/Kanji/KanjiNeighbours";
@@ -161,6 +162,8 @@ export default async function KanjiPage({ params }: PageProps) {
                 <KanjiActionBar char={kanji.char} card={card} />
 
                 <KanjiOrigin etymology={data.etymology} memory={data.memory} className="mt-16 min-[960px]:mt-24" />
+
+                <PictureWords chars={[kanji.char]} title={`See ${kanji.char} in everyday words`} placement="kanji_word" />
 
                 <KanjiConnections
                     char={kanji.char}

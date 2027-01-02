@@ -12,6 +12,7 @@ import { DEFAULT_SKIN, SKIN_SCRIPT } from "@/components/Skin/skin";
 import { MOTION_SCRIPT } from "@/components/Motion/script";
 import { SiteIntro } from "@/components/Motion/SiteIntro";
 import { PageTransition } from "@/components/Motion/PageTransition";
+import { VisitTracker } from "@/components/Atlas/VisitTracker";
 import { MotionRoot } from "@/components/Motion/MotionRoot";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -90,6 +91,7 @@ export default function RootLayout({
         <SiteFooter />
         <TabBar />
         <MotionRoot />
+        <VisitTracker />
         <Analytics />
       </body>
     </html>
