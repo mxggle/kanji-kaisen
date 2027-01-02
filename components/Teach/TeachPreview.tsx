@@ -7,16 +7,18 @@ import { getThemeColor } from "@/lib/atlas/categories";
 import { formatReading } from "@/lib/atlas/readings";
 import type { SearchIndexEntry } from "@/lib/atlas/search-index";
 import { trackEvent } from "@/lib/analytics";
-import { setPath, type Paper } from "@/lib/teach-set";
+import { setPath, type PrintOptions } from "@/lib/teach-set";
+import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
 import { QrCode } from "./QrCode";
+import { EXAMPLE_SET } from "./starters";
 import { StrokeGlyph } from "./StrokeGlyph";
 import { useKanjiStrokes, useTeachWords } from "./useTeachData";
 import { Worksheet } from "./Worksheet";
 import { Segmented, Toggle } from "./ui";
 
-type Tab = "worksheet" | "projector" | "share";
+export type TeachTab = "worksheet" | "projector" | "share";
 
 const TABS = [
     { value: "worksheet", label: "Worksheet" },
@@ -30,8 +32,15 @@ const NOW = { "--i": 0 } as React.CSSProperties;
 const PREVIEW_KANJI = 2;
 
 interface TeachPreviewProps {
+    /** The set to show. Empty only until the page has read its address. */
     chars: string[];
     title: string;
+    /** The set is the built-in example: the visitor has no kanji yet. */
+    example: boolean;
+    tab: TeachTab;
+    onTab: (tab: TeachTab) => void;
+    print: Required<PrintOptions>;
+    onPrint: (change: PrintOptions) => void;
     entries: Map<string, SearchIndexEntry> | null;
     themeOf: (char: string) => string | null;
     origin: string;
@@ -39,18 +48,14 @@ interface TeachPreviewProps {
 }
 
 /** Output side of /teach: Worksheet / Projector / Share link, each with its own primary action. */
-export function TeachPreview({ chars, title, entries, themeOf, origin, siteHost }: TeachPreviewProps) {
-    const [tab, setTab] = useState<Tab>("worksheet");
-    const [paper, setPaper] = useState<Paper>("a4");
-    const [answerKey, setAnswerKey] = useState(false);
-    const [showWords, setShowWords] = useState(true);
+export function TeachPreview({ chars, title, example, tab, onTab, print, onPrint, entries, themeOf, origin, siteHost }: TeachPreviewProps) {
     // "selected": the clipboard was blocked and the link is selected for Ctrl+C.
     const [copied, setCopied] = useState<false | "copied" | "selected">(false);
     const linkRef = useRef<HTMLInputElement>(null);
 
     const set = { chars, title };
     const empty = chars.length === 0;
-    const printHref = setPath("print", set, { paper, answerKey, words: showWords });
+    const printHref = setPath("print", set, print);
     const presentHref = setPath("present", set);
     const shareUrl = empty || !origin ? "" : `${origin}${setPath("set", set)}`;
 
@@ -61,7 +66,7 @@ export function TeachPreview({ chars, title, entries, themeOf, origin, siteHost 
             await navigator.clipboard.writeText(url);
         } catch {
             // Clipboard blocked: select the link so it can be copied by hand.
-            setTab("share");
+            onTab("share");
             requestAnimationFrame(() => linkRef.current?.select());
             setCopied("selected");
             window.setTimeout(() => setCopied(false), 4000);
@@ -76,11 +81,12 @@ export function TeachPreview({ chars, title, entries, themeOf, origin, siteHost 
     return (
         <div className="flex min-w-0 flex-col gap-[18px]">
             <div className="flex flex-wrap items-center gap-3">
-                <Tabs id={TABS_ID} label="Use the set" items={TABS} value={tab} onChange={setTab} />
+                <Tabs id={TABS_ID} label="Use the set" items={TABS} value={tab} onChange={onTab} />
                 <span className="flex-1" />
+                {/* Below lg the pinned TeachActionBar prints. */}
                 {tab === "worksheet" && (
-                    <a href={empty ? undefined : printHref} target="_blank" rel="noopener" aria-disabled={empty} className={buttonClass({ variant: "primary" })} data-enter="fade" style={NOW}>
-                        <Printer aria-hidden /> Print or save PDF
+                    <a href={empty ? undefined : printHref} target="_blank" rel="noopener" aria-disabled={empty} className={cn(buttonClass({ variant: "primary" }), "hidden lg:inline-flex")} data-enter="fade" style={NOW}>
+                        <Printer aria-hidden /> {example ? "Print this example" : "Print or save PDF"}
                     </a>
                 )}
                 {tab === "projector" && (
@@ -96,22 +102,29 @@ export function TeachPreview({ chars, title, entries, themeOf, origin, siteHost 
                 )}
             </div>
 
+            {/* Holds its line while the page reads its address, so the sheet doesn't jump. */}
+            {(example || empty) && (
+                <p className={cn("text-sm text-ink-2", empty && "invisible")}>
+                    Example: <b className="text-ink">{EXAMPLE_SET.title}</b>. Pick a ready-made set or add kanji to make your own.
+                </p>
+            )}
+
             <div role="tabpanel" id={tabPanelId(TABS_ID, tab)} aria-labelledby={tabId(TABS_ID, tab)} className="min-w-0">
                 {tab === "worksheet" && (
                     <div className="flex flex-col gap-4" data-enter="fade" style={NOW}>
-                        <WorksheetPreview chars={chars} title={title} entries={entries} showWords={showWords} siteHost={siteHost} />
+                        <WorksheetPreview chars={chars} title={title} entries={entries} showWords={print.words} siteHost={siteHost} />
                         <div className="flex flex-wrap items-center gap-2">
                             <Segmented
                                 label="Paper"
-                                value={paper}
+                                value={print.paper}
                                 options={[
                                     { value: "a4", label: "A4" },
                                     { value: "letter", label: "Letter" },
                                 ]}
-                                onChange={setPaper}
+                                onChange={(paper) => onPrint({ paper })}
                             />
-                            <Toggle checked={showWords} onChange={setShowWords} label="Read these words" />
-                            <Toggle checked={answerKey} onChange={setAnswerKey} label="Answer key" />
+                            <Toggle checked={print.words} onChange={(words) => onPrint({ words })} label="Read these words" />
+                            <Toggle checked={print.answerKey} onChange={(answerKey) => onPrint({ answerKey })} label="Answer key" />
                         </div>
                     </div>
                 )}
@@ -133,9 +146,7 @@ export function TeachPreview({ chars, title, entries, themeOf, origin, siteHost 
                             <h3 className="text-[17px] font-bold leading-snug">Anyone with this link can open the set. No account needed.</h3>
                             <p className="text-sm text-ink-2">The set lives in the address itself, so nothing is stored on a server.</p>
                         </div>
-                        {empty ? (
-                            <p className="text-sm text-ink-3">Add kanji to get a link.</p>
-                        ) : (
+                        {!empty && (
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                                 {shareUrl && <QrCode value={shareUrl} label="QR code for the set link" className="w-40 shrink-0 rounded-xl border border-line" />}
                                 <div className="flex min-w-0 flex-1 flex-col gap-2.5">
@@ -173,12 +184,10 @@ function WorksheetPreview({ chars, title, entries, showWords, siteHost }: { char
         <div data-skin="ink" className="rounded-xl border border-line bg-bg p-3 text-ink sm:p-10">
             <div
                 role="img"
-                aria-label={chars.length ? `Worksheet preview: ${chars.length} kanji` : "Empty worksheet preview"}
+                aria-label={chars.length ? `Worksheet preview: ${chars.length} kanji` : "Worksheet preview"}
                 className="mx-auto max-w-[210mm] border border-line bg-paper p-[9mm] text-ink [zoom:.55] sm:[zoom:.7]"
             >
-                {chars.length === 0 ? (
-                    <p className="py-[30mm] text-center text-[14pt] text-ink-3">Add kanji to see the worksheet.</p>
-                ) : !ready ? (
+                {!ready || chars.length === 0 ? (
                     <p className="py-[30mm] text-center text-[14pt] text-ink-3">Preparing the preview…</p>
                 ) : (
                     <Worksheet
@@ -212,9 +221,7 @@ function ProjectorPreview({ chars, entries, themeOf }: { chars: string[]; entrie
             className="relative w-full aspect-video overflow-hidden rounded-xl border border-line bg-bg text-ink"
             style={{ "--tc": getThemeColor(char ? themeOf(char) : null) } as React.CSSProperties}
         >
-            {!char ? (
-                <p className="absolute inset-0 flex items-center justify-center text-ink-3">Add kanji to preview the projector.</p>
-            ) : (
+            {char && (
                 <>
                     <div className="absolute left-[7%] top-[12%] w-[38%] h-[70%] flex items-center justify-center">
                         {glyph ? (

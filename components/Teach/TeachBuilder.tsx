@@ -1,23 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { Tool } from "@/components/Layout/Tool";
 import { PROSE_LINK } from "@/components/Layout/Document";
 import { Button } from "@/components/ui/Button";
 import { CATEGORIES } from "@/lib/atlas/categories";
 import { radicalPath } from "@/lib/atlas/paths";
-import { decodeSet, encodeSet, MAX_SET_KANJI, MAX_TITLE_LENGTH, moveItem, sharedRadical } from "@/lib/teach-set";
+import { decodeSet, encodeSet, MAX_SET_KANJI, MAX_TITLE_LENGTH, moveItem, setPath, sharedRadical, type PrintOptions, type TeachSet } from "@/lib/teach-set";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useSearchIndex } from "@/components/Study/useSearchIndex";
 import { deleteSavedSet, saveSet, useSavedSets } from "./saved-sets";
 import { SetChips } from "./SetChips";
 import { SourcePicker } from "./SourcePicker";
-import { TeachPreview } from "./TeachPreview";
+import { StarterSets } from "./StarterSets";
+import { EXAMPLE_SET, starterOf, type StarterSet } from "./starters";
+import { TeachActionBar } from "./TeachActionBar";
+import { TeachPreview, type TeachTab } from "./TeachPreview";
 import type { TeachLists, TeachRadical } from "./types";
 import { FOCUS } from "./ui";
-import { enterOrder } from "@/components/Motion/tokens";
+import { enterOrder, prefersReducedMotion } from "@/components/Motion/tokens";
 
 const noopSubscribe = () => () => {};
 
@@ -45,6 +49,12 @@ interface BuilderProps {
     siteHost: string;
 }
 
+const EXAMPLE_CHARS = Array.from(EXAMPLE_SET.chars);
+
+/** Scrolls on the next frame, once the click's own changes (new tiles above the sheet) are laid out. */
+const jumpTo = (el: HTMLElement | null) =>
+    requestAnimationFrame(() => el?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }));
+
 const readSet = (search: string | null, known: ReadonlySet<string>) => (search ? decodeSet(search, known) : { chars: [], title: "" });
 
 function Builder({ lists, known, search, siteHost }: BuilderProps) {
@@ -61,6 +71,12 @@ function Builder({ lists, known, search, siteHost }: BuilderProps) {
         setTitle(start.title);
     }
     const [status, setStatus] = useState("");
+    // The visitor's own set, when a ready-made one took its place.
+    const [replaced, setReplaced] = useState<TeachSet | null>(null);
+    const [tab, setTab] = useState<TeachTab>("worksheet");
+    const [print, setPrint] = useState<Required<PrintOptions>>({ paper: "a4", answerKey: false, words: true });
+    const railRef = useRef<HTMLLabelElement>(null);
+    const outputRef = useRef<HTMLDivElement>(null);
     const { byChar } = useSearchIndex();
     const savedSets = useSavedSets();
     const origin = useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
@@ -128,15 +144,37 @@ function Builder({ lists, known, search, siteHost }: BuilderProps) {
         setStatus(`Opened ${set.title || "the saved set"} (${set.chars.length} kanji).`);
     };
 
+    const openStarter = (starter: StarterSet) => {
+        if (chars.length > 0 && !starterOf({ chars, title })) setReplaced({ chars, title });
+        setChars(Array.from(starter.chars));
+        setTitle(starter.title);
+        setStatus(`Opened ${starter.title} (${starter.chars.length} kanji).`);
+        trackEvent("teach_starter_opened", { starter: starter.id });
+        // Below the two-column layout the sheet is far down the page: go to it.
+        if (!window.matchMedia("(min-width: 1024px)").matches) jumpTo(outputRef.current);
+    };
+
+    const restore = () => {
+        if (!replaced) return;
+        setChars(replaced.chars);
+        setTitle(replaced.title);
+        setReplaced(null);
+        setStatus("Your set is back.");
+    };
+
     const save = () => {
         if (chars.length === 0) return;
         saveSet({ chars, title });
         setStatus(`Saved ${title || "the set"} on this device.`);
     };
 
+    // Until there is a set, the output shows (and prints) an example; the set itself stays empty.
+    const example = syncUrl && chars.length === 0;
+    const output = { chars: example ? EXAMPLE_CHARS : chars, title: title.trim() || (example ? EXAMPLE_SET.title : "") };
+
     const rail = (
         <>
-            <label className="flex flex-col gap-2">
+            <label ref={railRef} className="flex scroll-mt-10 flex-col gap-2">
                 <span className="type-label">Set name</span>
                 <input
                     type="text"
@@ -231,15 +269,43 @@ function Builder({ lists, known, search, siteHost }: BuilderProps) {
     );
 
     return (
-        <Tool
-            jp="教"
-            kind="Teach"
-            title="Build a set, then print, project or share it"
-            lede="Students open a share link without an account. Paper always prints in 墨."
-            railLabel="Build a set"
-            rail={rail}
-        >
-            <TeachPreview chars={chars} title={title.trim()} entries={byChar} themeOf={themeOf} origin={origin} siteHost={siteHost} />
-        </Tool>
+        <>
+            <Tool
+                jp="教"
+                kind="Teach"
+                title="Build a set, then print, project or share it"
+                lede="Students open a share link without an account. Paper always prints in 墨."
+                intro={<StarterSets current={starterOf({ chars, title })?.id} onOpen={openStarter} replacedCount={replaced?.chars.length ?? 0} onRestore={restore} />}
+                railLabel="Build a set"
+                rail={rail}
+            >
+                <div ref={outputRef} className="scroll-mt-4">
+                    <TeachPreview
+                        chars={output.chars}
+                        title={output.title}
+                        example={example}
+                        tab={tab}
+                        onTab={setTab}
+                        print={print}
+                        onPrint={(change) => setPrint({ ...print, ...change })}
+                        entries={byChar}
+                        themeOf={themeOf}
+                        origin={origin}
+                        siteHost={siteHost}
+                    />
+                </div>
+            </Tool>
+            {/* Outside Tool: an entrance hook on an ancestor would unpin the bar while it runs. */}
+            <TeachActionBar
+                printHref={output.chars.length > 0 ? setPath("print", output, print) : undefined}
+                example={example}
+                outputRef={outputRef}
+                onPreview={() => {
+                    setTab("worksheet");
+                    jumpTo(outputRef.current);
+                }}
+                onEdit={() => jumpTo(railRef.current)}
+            />
+        </>
     );
 }

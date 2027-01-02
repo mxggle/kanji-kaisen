@@ -12,6 +12,8 @@ interface ToolProps {
     lede?: ReactNode;
     /** Right of the title; at most one primary. */
     actions?: ReactNode;
+    /** A full-width row between the title and the rail (Teach's ready-made sets). */
+    intro?: ReactNode;
     /** Filters or sources. Sticky on desktop. */
     rail: ReactNode;
     railLabel?: string;
@@ -33,7 +35,7 @@ interface ToolProps {
  * Entrance (docs/design/motion.md): kind label, title, lede and actions,
  * then the rail drifts in from the side, then the result rises.
  */
-export function Tool({ jp, kind, title, lede, actions, rail, railLabel = "Filters", children, enterResult = true, className }: ToolProps) {
+export function Tool({ jp, kind, title, lede, actions, intro, rail, railLabel = "Filters", children, enterResult = true, className }: ToolProps) {
     return (
         <div className={className}>
             <div className="flex flex-wrap items-end gap-5 pt-8 pb-8 sm:pt-10">
@@ -56,6 +58,11 @@ export function Tool({ jp, kind, title, lede, actions, rail, railLabel = "Filter
                     </div>
                 )}
             </div>
+            {intro && (
+                <div className="pb-8" data-enter="" style={enterOrder(3)}>
+                    {intro}
+                </div>
+            )}
             <div className="grid items-start gap-8 lg:grid-cols-[288px_minmax(0,1fr)]">
                 {/* A rail taller than the screen scrolls inside its sticky card. */}
                 <aside
