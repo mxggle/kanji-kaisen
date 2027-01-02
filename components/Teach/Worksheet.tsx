@@ -4,7 +4,7 @@
 // millimetres so the screen preview matches the printed page. Always 墨: the
 // caller renders it inside data-skin="ink".
 
-import { formatReading } from "@/lib/atlas/readings";
+import { formatReading, plainReading } from "@/lib/atlas/readings";
 import type { SearchIndexEntry } from "@/lib/atlas/search-index";
 import type { TeachWord, TeachWords } from "@/lib/teach-set";
 import { KANJIVG_VIEWBOX, type KanjiStrokes } from "./strokes";
@@ -35,16 +35,14 @@ export const worksheetMeaning = (entry: SearchIndexEntry | undefined) => entry?.
 
 export function worksheetReadings(entry: SearchIndexEntry | undefined): string {
     if (!entry) return "";
-    return [...entry.on.slice(0, 3), ...entry.kun.slice(0, 3).map(formatReading)].join(" · ");
+    // て, て- and -て are one reading to a student: keep the first.
+    const kun = entry.kun.filter((r, i, all) => all.findIndex((x) => plainReading(x) === plainReading(r)) === i);
+    return [...entry.on.slice(0, 3), ...kun.slice(0, 3).map(formatReading)].join(" · ");
 }
 
 export function Worksheet({ title, chars, entries, strokes, words, showWords, answerKey, siteHost, limit }: WorksheetProps) {
     const shown = limit ? chars.slice(0, limit) : chars;
-    // A word can serve two kanji in the set (海水 for 海 and 水): list it once.
-    const seen = new Set<string>();
-    const wordList = shown
-        .flatMap((c) => (words[c] ?? []).map((w) => ({ ...w, char: c })))
-        .filter((w) => !seen.has(w.word) && seen.add(w.word));
+    const wordList = shown.flatMap((c) => (words[c] ?? []).map((w) => ({ ...w, char: c })));
     const preview = limit !== undefined;
     // The builder preview sits inside /teach, which has its own h1.
     const Title = preview ? "p" : "h1";

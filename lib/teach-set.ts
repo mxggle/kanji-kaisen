@@ -141,15 +141,18 @@ export interface TeachWord {
     meaning: string;
 }
 
-/** Shape of each words shard: at most two words per kanji. */
+/** Shape of each words shard: a few words per kanji, best first. */
 export type TeachWords = Record<string, TeachWord[]>;
 
+/** Words printed per kanji, and candidates served so a set can prefer its own kanji. */
 export const MAX_TEACH_WORDS = 2;
+const MAX_WORD_CANDIDATES = 8;
 const MAX_WORD_MEANING = 32;
 
-// Two-kanji compounds make the best reading exercise, then longer words, then
-// the kanji on its own (usually its kun'yomi).
-const LENGTH_RANK = [Infinity, 2, 0, 1, 3];
+const HAN = /\p{Script=Han}/u;
+const otherKanji = (word: string, char: string) => Array.from(word).filter((c) => c !== char && HAN.test(c));
+/** 左右 and 左右する are one word on a worksheet. */
+const wordKey = (word: string) => word.replace(/する$/, "");
 
 /** First gloss of a meaning ("sea; ocean, marine" -> "sea"), shortened for a worksheet line. */
 export function shortGloss(meaning: string): string {
@@ -157,18 +160,67 @@ export function shortGloss(meaning: string): string {
     return gloss.length > MAX_WORD_MEANING ? `${gloss.slice(0, MAX_WORD_MEANING - 1).trimEnd()}…` : gloss;
 }
 
+export interface WordRanking {
+    /** Zipf frequency times 10, or undefined when unknown. */
+    frequency: (word: string) => number | undefined;
+    /** 0 for an N5 kanji to 4 for N1; higher is harder. */
+    difficulty: (char: string) => number;
+}
+
+const UNKNOWN_FREQUENCY = 25;
+
 /**
- * Up to two words for "Read these words": regular readings only (no
- * jukujikun), containing the kanji, at most four characters; the source order
- * (most useful first) breaks ties.
+ * Candidates for "Read these words", best first: common words whose other
+ * kanji are easy, so 靴 gives 靴下 and not 軍靴. Regular readings only (no
+ * jukujikun), at most four characters. The kanji on its own ranks a little
+ * lower, as its reading is already printed beside it.
  */
-export function pickTeachWords(char: string, examples: readonly { word: string; reading: string; meaning: string; special?: boolean }[]): TeachWord[] {
+export function pickTeachWords(
+    char: string,
+    examples: readonly { word: string; reading: string; meaning: string; special?: boolean }[],
+    { frequency, difficulty }: WordRanking,
+): TeachWord[] {
     return examples
-        .map((e, index) => ({ e, index, length: Array.from(e.word).length }))
-        .filter(({ e, length }) => !e.special && e.word.includes(char) && e.reading && length <= 4)
-        .sort((a, b) => LENGTH_RANK[a.length] - LENGTH_RANK[b.length] || a.index - b.index)
-        .slice(0, MAX_TEACH_WORDS)
+        .filter((e) => !e.special && e.word.includes(char) && e.reading && Array.from(e.word).length <= 4)
+        .map((e, index) => {
+            const others = otherKanji(e.word, char);
+            const hardest = Math.max(0, ...others.map(difficulty));
+            const score =
+                (frequency(e.word) ?? UNKNOWN_FREQUENCY) -
+                3.5 * hardest -
+                (others.length === 0 ? 10 : 0) -
+                (e.word.endsWith("する") ? 5 : 0);
+            return { e, index, score };
+        })
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .slice(0, MAX_WORD_CANDIDATES)
         .map(({ e }) => ({ word: e.word, reading: e.reading, meaning: shortGloss(e.meaning) }));
+}
+
+/**
+ * The words to print for a set: up to two per kanji, words made only of the
+ * set's own kanji first (手袋 for 手 and 袋), and no word twice.
+ */
+export function wordsForSet(chars: readonly string[], candidates: TeachWords): TeachWords {
+    const inSet = new Set(chars);
+    const used = new Set<string>();
+    const result: TeachWords = {};
+    for (const char of chars) {
+        const isOwn = ({ word }: TeachWord) => {
+            const others = otherKanji(word, char);
+            return others.length > 0 && others.every((c) => inSet.has(c));
+        };
+        const all = candidates[char] ?? [];
+        const picked: TeachWord[] = [];
+        for (const word of [...all.filter(isOwn), ...all.filter((w) => !isOwn(w))]) {
+            if (picked.length >= MAX_TEACH_WORDS) break;
+            if (used.has(wordKey(word.word))) continue;
+            used.add(wordKey(word.word));
+            picked.push(word);
+        }
+        if (picked.length > 0) result[char] = picked;
+    }
+    return result;
 }
 
 // Saved sets (localStorage "kanji-teach-sets").

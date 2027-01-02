@@ -67,6 +67,7 @@ Each source keeps its own file and licence. Share-alike data is never mixed into
 - **[KanjiVG](https://kanjivg.tagaini.net)** by Ulrich Apel: stroke order SVGs (`public/kanjivg`), part roles and sound marks (`lib/core/components.kanjivg.json`). [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - **[Kanji alive](https://kanjialive.com)**: radical groups and hand-picked example words. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **[KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project)** and **[JMdict](https://www.edrdg.org/jmdict/j_jmdict.html)** by the EDRDG: meanings in dictionary order, readings, grades, frequency, and extra example words (`lib/ja/`). [EDRDG licence](https://www.edrdg.org/edrdg/licence.html), CC BY-SA 4.0.
+- **[wordfreq](https://github.com/rspeer/wordfreq)** by Robyn Speer: how common each example word is, used to choose worksheet words. CC BY-SA 4.0.
 - **[JmdictFurigana](https://github.com/Doublevil/JmdictFurigana)**: which reading each word uses. CC BY-SA 4.0.
 - **[Unihan](https://www.unicode.org/charts/unihan.html)**: simplified and traditional forms, pinyin, old forms, jōyō and name-kanji flags (`lib/core/unihan.json`). [Unicode License v3](https://www.unicode.org/license.txt).
 - **[Wiktionary](https://en.wiktionary.org)**: glyph origins, each with its page revision (`lib/core/etymology.wiktionary.json`). CC BY-SA 4.0.
@@ -95,6 +96,7 @@ pnpm data:xiaoxue    # fill missing radical stages from Academia Sinica 小學�
 pnpm data:etymology  # Wiktionary glyph origins -> lib/core/etymology.wiktionary.json
 pnpm data:stories    # lib/stories/**/*.md -> lib/compiled-stories.json
 pnpm data:atlas      # all layers -> lib/atlas/kanji-atlas.json, public/data/search-index.json
+python3 scripts/build-word-frequency.py  # needs `pip install wordfreq`; word frequencies for worksheets -> lib/ja/word-frequency.json
 ```
 
 The full atlas dataset and the story layer are server-only (`lib/atlas/index.ts`, `lib/story/index.ts`). Client components get props or the slim search index.

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Worksheets printed words few students need, such as 軍靴 (military shoes) for 靴. They now choose common words with easy kanji, and prefer words made of the set's own kanji, so 手 and 袋 give 手袋. Readings that differ only as a prefix or suffix (て, て-, -て) are listed once.
 - `kanji_viewed` and `radical_viewed` were lost when a page was opened directly, for example from a search result, because they fired before the analytics queue existed.
 - Kanji addresses that Baidu encodes twice now redirect to the kanji page instead of a 404.
 - Chinese gallery labels now count characters in both theme and stroke groups. Japanese labels still count kanji.

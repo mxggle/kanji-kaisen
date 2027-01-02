@@ -61,6 +61,14 @@ const SOURCES: Source[] = [
         licenseHref: "https://www.edrdg.org/edrdg/licence.html",
     },
     {
+        name: "wordfreq",
+        href: "https://github.com/rspeer/wordfreq",
+        author: "Robyn Speer",
+        usedFor: "How common each example word is, to choose the words on worksheets.",
+        license: "Creative Commons Attribution-ShareAlike 4.0",
+        licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
+    {
         name: "JmdictFurigana",
         href: "https://github.com/Doublevil/JmdictFurigana",
         author: "Doublevil",
