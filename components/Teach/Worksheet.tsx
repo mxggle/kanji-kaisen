@@ -74,7 +74,7 @@ export function Worksheet({ title, chars, entries, strokes, words, showWords, an
             )}
 
             {showWords && wordList.length > 0 && (
-                <section className="mt-[5mm]" aria-labelledby="ws-words">
+                <section className="mt-[5mm] break-inside-avoid" aria-labelledby="ws-words">
                     <div className="break-inside-avoid">
                         <h2 id="ws-words" className="text-[11pt] font-bold">Read these words</h2>
                         <p className="text-[8pt] text-ink-3 mb-[2.5mm]">Write the reading in hiragana on the line.</p>
