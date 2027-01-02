@@ -28,6 +28,7 @@ export type AnalyticsEvent =
     | "learn_step_completed" // {kanji, step}
     | "ink_changed" // {kanji, from, to, source}
     | "share_card_created" // {kanji, action}
+    | "teach_starter_opened" // {starter}
     | "worksheet_printed" // {count, paper, answerKey}
     | "projector_opened" // {count}
     | "share_link_created" // {count}
