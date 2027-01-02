@@ -173,7 +173,7 @@ const UNKNOWN_FREQUENCY = 25;
  * Candidates for "Read these words", best first: common words whose other
  * kanji are easy, so 靴 gives 靴下 and not 軍靴. Regular readings only (no
  * jukujikun), at most four characters. The kanji on its own ranks a little
- * lower, as its reading is already printed beside it.
+ * lower, as its reading is already printed beside it, and so do する verbs.
  */
 export function pickTeachWords(
     char: string,
@@ -189,7 +189,7 @@ export function pickTeachWords(
                 (frequency(e.word) ?? UNKNOWN_FREQUENCY) -
                 3.5 * hardest -
                 (others.length === 0 ? 10 : 0) -
-                (e.word.endsWith("する") ? 5 : 0);
+                (e.word.endsWith("する") ? 15 : 0);
             return { e, index, score };
         })
         .sort((a, b) => b.score - a.score || a.index - b.index)
