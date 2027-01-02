@@ -73,7 +73,7 @@ export function LearnStage({ data, mode, at = 1, replay = 0, onTrace, children, 
                         <path key={`${current}-${replay}`} d={live} pathLength={1} className={styles.draw} />
                     </svg>
                 )}
-                {live && onTrace && <TraceCanvas d={live} svgClassName={STROKES} onResult={onTrace} />}
+                {live && onTrace && <TraceCanvas key={`trace-${current}`} d={live} svgClassName={STROKES} onResult={onTrace} />}
             </>
         );
     } else {

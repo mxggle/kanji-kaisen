@@ -33,8 +33,15 @@ export function TraceCanvas({ d, svgClassName, onResult }: TraceCanvasProps) {
     const points = useRef<Point[]>([]);
     const pointer = useRef<number | null>(null);
 
+    // False once this stroke is no longer the one being traced (LearnStage mounts a canvas per stroke).
+    const active = useRef(false);
+
     useEffect(() => {
+        active.current = true;
         loadRecognizer().catch(() => {});
+        return () => {
+            active.current = false;
+        };
     }, []);
 
     const add = (e: PointerEvent) => {
@@ -56,6 +63,8 @@ export function TraceCanvas({ d, svgClassName, onResult }: TraceCanvasProps) {
         // A tap is not an attempt.
         if (drawn.length < 2) return;
         const check = await loadRecognizer().catch(() => null);
+        // The learner moved on while the recognizer was loading: this result is for an old stroke.
+        if (!active.current) return;
         // Nothing to check with (offline): take the stroke rather than block the step.
         onResult(check ? check.evaluate(drawn, d).success : true);
     };
